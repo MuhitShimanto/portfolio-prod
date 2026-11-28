@@ -1,0 +1,112 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model SiteProfile {
+  id                String   @id @default("default")
+  name              String
+  roleTitle         String
+  headline          String
+  subheadline       String
+  availabilityBadge String
+  bio               String
+  location          String
+  email             String
+  bookingUrl        String?
+  githubUrl         String?
+  linkedinUrl       String?
+  twitterUrl        String?
+  resumeUrl         String?
+  metrics           Json     @default("[]")
+  showPreloader     Boolean  @default(true)
+  showAvailability  Boolean  @default(true)
+  showBookingCta    Boolean  @default(true)
+  showHeroBento     Boolean  @default(true)
+  showProjects      Boolean  @default(true)
+  showExperience    Boolean  @default(true)
+  showStack         Boolean  @default(true)
+  showContact       Boolean  @default(true)
+  updatedAt         DateTime @updatedAt
+}
+
+model AdminUser {
+  id             String   @id @default(cuid())
+  email          String   @unique
+  githubUsername String?  @unique
+  name           String?
+  active         Boolean  @default(true)
+  createdAt      DateTime @default(now())
+}
+
+model NavItem {
+  id         String  @id @default(cuid())
+  label      String
+  href       String
+  visible    Boolean @default(true)
+  isExternal Boolean @default(false)
+  order      Int     @default(0)
+}
+
+model Project {
+  id           String   @id @default(cuid())
+  slug         String   @unique
+  title        String
+  tagline      String
+  description  String
+  category     String
+  techStack    String[]
+  liveUrl      String?
+  repoUrl      String?
+  imageUrl     String?
+  metricsBadge String?
+  highlights   String[]
+  featured     Boolean  @default(false)
+  published    Boolean  @default(true)
+  order        Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Experience {
+  id          String   @id @default(cuid())
+  company     String
+  role        String
+  period      String
+  location    String
+  description String
+  highlights  String[]
+  techUsed    String[]
+  order       Int      @default(0)
+}
+
+model Skill {
+  id          String  @id @default(cuid())
+  name        String
+  category    String
+  iconKey     String  @default("code")
+  imageUrl    String?
+  proficiency String  @default("Production")
+  order       Int     @default(0)
+}
+
+enum MessageStatus {
+  UNREAD
+  READ
+  ARCHIVED
+}
+
+model ContactMessage {
+  id        String        @id @default(cuid())
+  name      String
+  email     String
+  subject   String
+  message   String
+  status    MessageStatus @default(UNREAD)
+  createdAt DateTime      @default(now())
+}

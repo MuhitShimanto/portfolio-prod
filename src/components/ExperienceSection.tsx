@@ -1,0 +1,502 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import type { PortfolioPayload } from "@/lib/portfolio-data";
+
+gsap.registerPlugin(ScrollTrigger);
+
+function getLayoutRect(el: HTMLElement, root: HTMLElement) {
+  let left = 0;
+  let top = 0;
+  let curr: HTMLElement | null = el;
+  while (curr && curr !== root) {
+    left += curr.offsetLeft;
+    top += curr.offsetTop;
+    curr = curr.offsetParent as HTMLElement | null;
+  }
+  return {
+    left,
+    top,
+    right: left + el.offsetWidth,
+    bottom: top + el.offsetHeight,
+    centerX: left + el.offsetWidth / 2,
+    centerY: top + el.offsetHeight / 2,
+  };
+}
+
+interface TimelineNode {
+  x: number;
+  y: number;
+  cardEdgeX: number;
+  connectorLen: number;
+}
+
+export function ExperienceSection({
+  experiences,
+}: {
+  experiences: PortfolioPayload["experiences"];
+}) {
+  const sectionRef = useRef<HTMLElement>(null);
+  const timelineRef = useRef<HTMLDivElement>(null);
+  const progressPathRef = useRef<SVGPathElement>(null);
+  const ballRef = useRef<SVGGElement>(null);
+  const connectorRefs = useRef<Array<SVGLineElement | null>>([]);
+  const nodeDotRefs = useRef<Array<SVGCircleElement | null>>([]);
+  const pulseRingRefs = useRef<Array<SVGCircleElement | null>>([]);
+  const cardBoxRefs = useRef<Array<HTMLDivElement | null>>([]);
+  const activeIndexRef = useRef<number>(-1);
+
+  const [svgMetrics, setSvgMetrics] = useState<{
+    width: number;
+    height: number;
+    d: string;
+    nodes: TimelineNode[];
+  }>({ width: 0, height: 0, d: "", nodes: [] });
+
+  const measurePath = useCallback(() => {
+    const container = timelineRef.current;
+    if (!container) return;
+
+    const cards = Array.from(
+      container.querySelectorAll<HTMLElement>(".exp-card-box")
+    );
+    if (cards.length === 0) return;
+
+    const isDesktop = window.innerWidth >= 768;
+    const width = Math.ceil(container.offsetWidth);
+    const height = Math.ceil(container.offsetHeight);
+    const centerX = width / 2;
+    const waveOffset = isDesktop ? 22 : 0;
+
+    const nodes: TimelineNode[] = cards.map((card, i) => {
+      const r = getLayoutRect(card, container);
+      const isLeft = i % 2 === 0;
+      const x = isDesktop ? centerX + (isLeft ? -waveOffset : waveOffset) : 12;
+      const cardEdgeX = isDesktop ? (isLeft ? r.right : r.left) : r.left;
+      return {
+        x,
+        y: r.centerY,
+        cardEdgeX,
+        connectorLen: Math.abs(cardEdgeX - x),
+      };
+    });
+
+    let d = `M ${nodes[0].x} ${nodes[0].y}`;
+    for (let i = 0; i < nodes.length - 1; i++) {
+      const p0 = nodes[i];
+      const p1 = nodes[i + 1];
+      const midY = (p0.y + p1.y) / 2;
+      d += ` C ${p0.x} ${midY}, ${p1.x} ${midY}, ${p1.x} ${p1.y}`;
+    }
+
+    setSvgMetrics({ width, height, d, nodes });
+  }, []);
+
+  useEffect(() => {
+    measurePath();
+    const container = timelineRef.current;
+    if (!container) return;
+
+    const ro = new ResizeObserver(() => {
+      measurePath();
+    });
+    ro.observe(container);
+    window.addEventListener("resize", measurePath);
+
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", measurePath);
+    };
+  }, [measurePath, experiences.length]);
+
+  const snapToNearestCard = useCallback(
+    (ballY: number, immediate = false) => {
+      const nodes = svgMetrics.nodes;
+      if (nodes.length === 0) return;
+
+      let nearestIdx = 0;
+      let minDist = Infinity;
+      for (let i = 0; i < nodes.length; i++) {
+        const d = Math.abs(ballY - nodes[i].y);
+        if (d < minDist) {
+          minDist = d;
+          nearestIdx = i;
+        }
+      }
+
+      if (!immediate && nearestIdx === activeIndexRef.current) return;
+      activeIndexRef.current = nearestIdx;
+
+      nodes.forEach((node, i) => {
+        const isActive = i === nearestIdx;
+        const conn = connectorRefs.current[i];
+        const dot = nodeDotRefs.current[i];
+        const pulse = pulseRingRefs.current[i];
+        const cardBox = cardBoxRefs.current[i];
+        const len = node.connectorLen;
+
+        if (conn) {
+          conn.style.strokeDasharray = `${len}`;
+          if (immediate) {
+            conn.style.strokeDashoffset = isActive ? "0" : `${len}`;
+            conn.style.opacity = isActive ? "1" : "0.15";
+          } else {
+            gsap.to(conn, {
+              strokeDashoffset: isActive ? 0 : len,
+              opacity: isActive ? 1 : 0.15,
+              duration: isActive ? 0.32 : 0.2,
+              ease: isActive ? "power3.out" : "power2.in",
+              overwrite: "auto",
+            });
+          }
+        }
+
+        if (dot) {
+          if (immediate) {
+            dot.setAttribute("r", isActive ? "6.5" : "4");
+            dot.setAttribute("fill", isActive ? "#455CE9" : "#EFE9DC");
+            dot.setAttribute(
+              "stroke",
+              isActive ? "#455CE9" : "rgba(11, 11, 11, 0.25)"
+            );
+          } else {
+            gsap.to(dot, {
+              attr: { r: isActive ? 6.5 : 4 },
+              fill: isActive ? "#455CE9" : "#EFE9DC",
+              stroke: isActive ? "#455CE9" : "rgba(11, 11, 11, 0.25)",
+              duration: 0.26,
+              ease: isActive ? "back.out(2)" : "power2.out",
+              overwrite: "auto",
+            });
+          }
+        }
+
+        if (pulse && isActive && !immediate) {
+          gsap.fromTo(
+            pulse,
+            { attr: { r: 4 }, opacity: 0.85 },
+            {
+              attr: { r: 14 },
+              opacity: 0,
+              duration: 0.55,
+              ease: "power2.out",
+              overwrite: "auto",
+            }
+          );
+        } else if (pulse && !isActive) {
+          gsap.set(pulse, { opacity: 0 });
+        }
+
+        if (cardBox) {
+          const targetVars = {
+            opacity: isActive ? 1 : 0.56,
+            y: isActive ? -4 : 0,
+            scale: isActive ? 1.015 : 1,
+            borderColor: isActive
+              ? "rgba(69, 92, 233, 0.55)"
+              : "rgba(11, 11, 11, 0.12)",
+            boxShadow: isActive
+              ? "0 14px 32px -14px rgba(69, 92, 233, 0.28)"
+              : "none",
+          };
+          if (immediate) {
+            gsap.set(cardBox, targetVars);
+          } else {
+            gsap.to(cardBox, {
+              ...targetVars,
+              duration: isActive ? 0.35 : 0.25,
+              ease: isActive ? "back.out(1.6)" : "power2.out",
+              overwrite: "auto",
+            });
+          }
+        }
+      });
+    },
+    [svgMetrics.nodes]
+  );
+
+  useEffect(() => {
+    if (!sectionRef.current || !timelineRef.current) return;
+
+    activeIndexRef.current = -1;
+    const pathEl = progressPathRef.current;
+    const ballEl = ballRef.current;
+    const firstNode = svgMetrics.nodes[0];
+
+    if (ballEl && firstNode) {
+      ballEl.setAttribute("transform", `translate(${firstNode.x}, ${firstNode.y})`);
+      snapToNearestCard(firstNode.y, true);
+    }
+
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      if (pathEl) {
+        pathEl.style.strokeDasharray = "none";
+        pathEl.style.strokeDashoffset = "0";
+      }
+      const lastNode = svgMetrics.nodes[svgMetrics.nodes.length - 1];
+      if (ballEl && lastNode) {
+        ballEl.setAttribute("transform", `translate(${lastNode.x}, ${lastNode.y})`);
+        snapToNearestCard(lastNode.y, true);
+      }
+      return;
+    }
+
+    const ctx = gsap.context(() => {
+      gsap.from(".exp-header", {
+        y: 20,
+        opacity: 0,
+        duration: 0.6,
+        stagger: 0.1,
+        ease: "power3.out",
+        clearProps: "transform",
+        scrollTrigger: {
+          trigger: sectionRef.current,
+          start: "top 82%",
+          once: true,
+        },
+      });
+
+      if (pathEl && svgMetrics.d) {
+        const totalLength = pathEl.getTotalLength();
+        if (totalLength > 0) {
+          pathEl.style.strokeDasharray = `${totalLength}`;
+          pathEl.style.strokeDashoffset = `${totalLength}`;
+
+          const proxy = { progress: 0 };
+          gsap.to(proxy, {
+            progress: 1,
+            ease: "none",
+            scrollTrigger: {
+              trigger: timelineRef.current,
+              start: "top 68%",
+              end: "bottom 68%",
+              scrub: 0.3,
+            },
+            onUpdate: () => {
+              const p = Math.max(0, Math.min(1, proxy.progress));
+              pathEl.style.strokeDashoffset = `${totalLength * (1 - p)}`;
+              const pt = pathEl.getPointAtLength(p * totalLength);
+              if (ballEl) {
+                ballEl.setAttribute("transform", `translate(${pt.x}, ${pt.y})`);
+              }
+              snapToNearestCard(pt.y);
+            },
+          });
+        }
+      }
+
+      const rows = gsap.utils.toArray<HTMLElement>(".exp-row");
+      rows.forEach((row) => {
+        const card = row.querySelector<HTMLElement>(".exp-card");
+        const isLeft = row.dataset.side === "left";
+
+        if (card) {
+          gsap.from(card, {
+            x: isLeft ? -24 : 24,
+            y: 16,
+            opacity: 0,
+            duration: 0.6,
+            ease: "power3.out",
+            clearProps: "transform",
+            scrollTrigger: {
+              trigger: row,
+              start: "top 84%",
+              once: true,
+            },
+          });
+        }
+      });
+    }, sectionRef);
+
+    return () => ctx.revert();
+  }, [svgMetrics.d, svgMetrics.nodes, experiences.length, snapToNearestCard]);
+
+  return (
+    <section
+      ref={sectionRef}
+      id="experience"
+      className="overflow-hidden border-b border-[#0B0B0B]/10 bg-[#EFE9DC] py-20 text-[#0B0B0B] sm:py-24"
+    >
+      <div className="mx-auto max-w-7xl px-4 sm:px-8">
+        <p className="exp-header font-mono text-xs tracking-widest text-[#5A564E] uppercase">
+          02 // Experience
+        </p>
+        <h2 className="exp-header mt-2 text-3xl font-semibold tracking-tight text-[#0B0B0B] sm:text-4xl">
+          Where I&apos;ve shipped
+        </h2>
+
+        <div ref={timelineRef} className="relative mt-14">
+          {/* Curved vertical center SVG timeline + horizontal pulse connectors + progress ball */}
+          {svgMetrics.width > 0 && svgMetrics.height > 0 && svgMetrics.d && (
+            <svg
+              aria-hidden="true"
+              width={svgMetrics.width}
+              height={svgMetrics.height}
+              viewBox={`0 0 ${svgMetrics.width} ${svgMetrics.height}`}
+              fill="none"
+              className="pointer-events-none absolute inset-0 z-20 overflow-visible"
+            >
+              {/* Static track */}
+              <path
+                d={svgMetrics.d}
+                stroke="rgba(11, 11, 11, 0.14)"
+                strokeWidth="2"
+                strokeLinecap="round"
+              />
+              {/* Progressed accent line behind the ball */}
+              <path
+                ref={progressPathRef}
+                d={svgMetrics.d}
+                stroke="#455CE9"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+              />
+
+              {/* Horizontal connector tracks, animated pulse lines, and anchor dots */}
+              {svgMetrics.nodes.map((node, idx) => (
+                <g key={idx}>
+                  {/* Faint resting horizontal guide */}
+                  <line
+                    x1={node.x}
+                    y1={node.y}
+                    x2={node.cardEdgeX}
+                    y2={node.y}
+                    stroke="rgba(11, 11, 11, 0.1)"
+                    strokeWidth="1.5"
+                    strokeDasharray="3 4"
+                  />
+                  {/* Animated #455CE9 horizontal connector */}
+                  <line
+                    ref={(el) => {
+                      connectorRefs.current[idx] = el;
+                    }}
+                    x1={node.x}
+                    y1={node.y}
+                    x2={node.cardEdgeX}
+                    y2={node.y}
+                    stroke="#455CE9"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                  />
+                  {/* Pulse ring at card edge */}
+                  <circle
+                    ref={(el) => {
+                      pulseRingRefs.current[idx] = el;
+                    }}
+                    cx={node.cardEdgeX}
+                    cy={node.y}
+                    r="4"
+                    fill="#455CE9"
+                    fillOpacity="0.25"
+                    stroke="#455CE9"
+                    strokeWidth="1.5"
+                    style={{ opacity: 0 }}
+                  />
+                  {/* Node dot on the center curve */}
+                  <circle
+                    ref={(el) => {
+                      nodeDotRefs.current[idx] = el;
+                    }}
+                    cx={node.x}
+                    cy={node.y}
+                    r="4"
+                    fill="#EFE9DC"
+                    stroke="rgba(11, 11, 11, 0.25)"
+                    strokeWidth="2"
+                  />
+                </g>
+              ))}
+
+              {/* Travelling progress ball */}
+              <g ref={ballRef}>
+                <circle r="11" fill="#455CE9" fillOpacity="0.18" />
+                <circle
+                  r="6"
+                  fill="#455CE9"
+                  stroke="#FAF7F0"
+                  strokeWidth="2"
+                />
+              </g>
+            </svg>
+          )}
+
+          <div className="relative z-10 space-y-12 md:space-y-16">
+            {experiences.map((exp, index) => {
+              const isLeft = index % 2 === 0;
+
+              return (
+                <div
+                  key={exp.id}
+                  data-side={isLeft ? "left" : "right"}
+                  className="exp-row relative pl-10 md:grid md:grid-cols-2 md:items-start md:gap-20 lg:gap-28 md:pl-0"
+                >
+                  {/* Experience card (alternates left / right on md+) */}
+                  <div
+                    className={`exp-card relative ${
+                      isLeft
+                        ? "md:col-start-1 md:row-start-1"
+                        : "md:col-start-2 md:row-start-1"
+                    }`}
+                  >
+                    <div
+                      ref={(el) => {
+                        cardBoxRefs.current[index] = el;
+                      }}
+                      className="exp-card-box rounded-xl border border-[#0B0B0B]/12 bg-[#FAF7F0] p-6 will-change-transform"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="inline-flex items-center gap-1.5 rounded-full border border-[#455CE9]/25 bg-[#EFE9DC]/65 px-2.5 py-0.5 font-mono text-[11px] font-medium text-[#455CE9]">
+                          <span className="h-1.5 w-1.5 rounded-full bg-[#455CE9]" />
+                          {exp.period}
+                        </span>
+                        <span className="font-mono text-[11px] text-[#5A564E]">
+                          {exp.location}
+                        </span>
+                      </div>
+
+                      <h3 className="mt-3 text-lg font-semibold text-[#0B0B0B]">
+                        {exp.role}{" "}
+                        <span className="font-normal text-[#5A564E]">@ {exp.company}</span>
+                      </h3>
+
+                      <p className="mt-3 text-sm leading-relaxed text-[#4A4740]">
+                        {exp.description}
+                      </p>
+
+                      {exp.highlights.length > 0 && (
+                        <ul className="mt-4 space-y-1.5">
+                          {exp.highlights.map((item, i) => (
+                            <li
+                              key={i}
+                              className="flex items-start gap-2.5 text-sm text-[#0B0B0B]/90"
+                            >
+                              <span className="mt-2 h-1 w-1 shrink-0 rounded-full bg-[#455CE9]" />
+                              <span>{item}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+
+                      <div className="mt-5 flex flex-wrap gap-1.5">
+                        {exp.techUsed.map((tech) => (
+                          <span
+                            key={tech}
+                            className="rounded border border-[#0B0B0B]/12 bg-[#EFE9DC]/65 px-2 py-0.5 font-mono text-[11px] text-[#4A4740]"
+                          >
+                            {tech}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
