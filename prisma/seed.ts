@@ -23,7 +23,7 @@ async function main() {
     create: {
       id: "default",
       name: "Muhit",
-      roleTitle: "Full-Stack & Frontend Engineer",
+      roleTitle: "Full-Stack Engineer",
       headline: "Building fast, tactile software for the modern web.",
       subheadline:
         "Full-stack engineer crafting low-latency SaaS products, design systems, and crisp interactive interfaces with Next.js, TypeScript, and PostgreSQL.",

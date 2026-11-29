@@ -39,12 +39,12 @@ body {
 
 /* Subtle retro pixel dot-matrix grid (wider spacing) */
 .bg-pixel-grid {
-  background-image: radial-gradient(rgba(245, 240, 230, 0.08) 1.25px, transparent 1.25px);
+  background-image: radial-gradient(rgba(245, 240, 230, 0.1) 2px, transparent 2px);
   background-size: 44px 44px;
 }
 
 .bg-pixel-grid-light {
-  background-image: radial-gradient(rgba(11, 11, 11, 0.09) 1.25px, transparent 1.25px);
+  background-image: radial-gradient(rgba(11, 11, 11, 0.1) 2px, transparent 2px);
   background-size: 44px 44px;
 }
 
@@ -67,6 +67,7 @@ body {
   0% {
     transform: translate3d(0, 0, 0);
   }
+
   100% {
     transform: translate3d(-50%, 0, 0);
   }
@@ -79,24 +80,21 @@ body {
 
 /* Borderless radial portrait dissolve matched to #0B0B0B (tight feather to 0% before box edge) */
 .portrait-dissolve {
-  -webkit-mask-image: radial-gradient(
-    ellipse 68% 74% at 50% 48%,
-    #000000 34%,
-    rgba(0, 0, 0, 0.65) 58%,
-    transparent 82%
-  );
-  mask-image: radial-gradient(
-    ellipse 68% 74% at 50% 48%,
-    #000000 34%,
-    rgba(0, 0, 0, 0.65) 58%,
-    transparent 82%
-  );
+  -webkit-mask-image: radial-gradient(ellipse 68% 74% at 50% 48%,
+      #000000 34%,
+      rgba(0, 0, 0, 0.65) 58%,
+      transparent 82%);
+  mask-image: radial-gradient(ellipse 68% 74% at 50% 48%,
+      #000000 34%,
+      rgba(0, 0, 0, 0.65) 58%,
+      transparent 82%);
 }
 
 @keyframes orbit-spin {
   from {
     transform: rotate(0deg);
   }
+
   to {
     transform: rotate(360deg);
   }
@@ -106,6 +104,7 @@ body {
   from {
     transform: rotate(0deg);
   }
+
   to {
     transform: rotate(-360deg);
   }
@@ -131,13 +130,16 @@ body {
   width: 6px;
   height: 6px;
 }
+
 ::-webkit-scrollbar-track {
   background: #0b0b0b;
 }
+
 ::-webkit-scrollbar-thumb {
   background: rgba(245, 240, 230, 0.16);
   border-radius: 3px;
 }
+
 ::-webkit-scrollbar-thumb:hover {
   background: rgba(245, 240, 230, 0.3);
 }

@@ -89,7 +89,6 @@ export function HeroBento({ profile }: HeroBentoProps) {
   const { introReady } = useIntro();
   const [heroOut, setHeroOut] = useState(false);
   const [contactInView, setContactInView] = useState(false);
-  const hasAnimated = useRef(false);
 
   useEffect(() => {
     const heroEl = heroRef.current;
@@ -143,8 +142,7 @@ export function HeroBento({ profile }: HeroBentoProps) {
   }, [heroOut, contactInView]);
 
   useEffect(() => {
-    if (!introReady || hasAnimated.current || !heroRef.current) return;
-    hasAnimated.current = true;
+    if (!introReady || !heroRef.current) return;
 
     const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (prefersReduced) {
@@ -276,10 +274,10 @@ export function HeroBento({ profile }: HeroBentoProps) {
   return (
     <section
       ref={heroRef}
-      className="relative flex min-h-[100dvh] flex-col justify-between overflow-hidden bg-[#0B0B0B] pt-16 pb-20 text-[#F5F0E6] sm:pt-20 sm:pb-24"
+      className="relative flex min-h-[100dvh] flex-col justify-between overflow-hidden bg-[#010101] pt-16 pb-20 text-[#F5F0E6] sm:pt-20 sm:pb-24"
     >
       {/* Wider pixel dot-matrix grid */}
-      <div className="bg-pixel-grid pointer-events-none absolute inset-0 opacity-45" />
+      <div className="bg-pixel-grid pointer-events-none absolute inset-0 opacity-40" />
 
       {/* Bottom-Right Floating Contact Icon (appears after scrolling past Hero, hides in Contact) */}
       <div className="fixed right-5 bottom-5 z-30 sm:right-8 sm:bottom-8">
@@ -315,33 +313,6 @@ export function HeroBento({ profile }: HeroBentoProps) {
         ref={portraitRef}
         className="hero-fade pointer-events-none relative mx-auto flex w-full max-w-[400px] flex-col items-center opacity-0 sm:max-w-[440px] sm:flex-row sm:justify-center"
       >
-        {/* Subtle dashed halo arc framing the portrait & tech badges */}
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 600 520"
-          fill="none"
-          className="pointer-events-none absolute top-1/2 left-1/2 hidden h-[112%] w-[142%] -translate-x-1/2 -translate-y-1/2 md:block"
-        >
-          <ellipse
-            cx="300"
-            cy="245"
-            rx="265"
-            ry="220"
-            stroke="rgba(245, 240, 230, 0.1)"
-            strokeWidth="1.25"
-            strokeDasharray="4 7"
-          />
-          <ellipse
-            cx="300"
-            cy="245"
-            rx="225"
-            ry="185"
-            stroke="rgba(69, 92, 233, 0.14)"
-            strokeWidth="1"
-            strokeDasharray="2 8"
-          />
-        </svg>
-
         {/* Symmetric Halo Arc Tech Stack Icons (draggable + water-ripple hover) */}
         {HERO_FLOATING_ICONS.map((item) => (
           <div
@@ -351,14 +322,14 @@ export function HeroBento({ profile }: HeroBentoProps) {
             onPointerDown={handleIconPointerDown}
             className={`hero-float-icon pointer-events-auto absolute z-20 hidden cursor-grab touch-none select-none active:cursor-grabbing md:block ${item.posClass}`}
           >
-            <div className="hero-float-bob relative flex h-12 w-12 items-center justify-center rounded-2xl border border-[#F5F0E6]/15 bg-[#141414]/90 p-2.5 shadow-[0_0_24px_rgba(69,92,233,0.16)] backdrop-blur-sm transition-colors duration-300 hover:border-[#455CE9]/80 lg:h-14 lg:w-14">
+            <div className="hero-float-bob relative flex h-12 w-12 items-center justify-center rounded-full border border-[#F5F0E6]/15 bg-[#141414]/90 p-2.5 shadow-[0_0_28px_rgba(245,240,230,0.1)] backdrop-blur-sm transition-all duration-300 hover:border-[#F5F0E6]/35 hover:shadow-[0_0_32px_rgba(245,240,230,0.18)] lg:h-14 lg:w-14">
               <span
                 aria-hidden="true"
-                className="ripple-ring pointer-events-none absolute inset-0 rounded-2xl border border-[#455CE9]/75 opacity-0"
+                className="ripple-ring pointer-events-none absolute inset-0 rounded-full border border-[#455CE9]/75 opacity-0"
               />
               <span
                 aria-hidden="true"
-                className="ripple-ring pointer-events-none absolute inset-0 rounded-2xl border border-[#F5F0E6]/40 opacity-0"
+                className="ripple-ring pointer-events-none absolute inset-0 rounded-full border border-[#F5F0E6]/40 opacity-0"
               />
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
