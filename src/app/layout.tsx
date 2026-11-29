@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Bricolage_Grotesque, Inter, JetBrains_Mono } from "next/font/google";
 import { SmoothScroll } from "@/components/SmoothScroll";
+import { VisitorTracker } from "@/components/VisitorTracker";
 import "./globals.css";
 
 const inter = Inter({
@@ -36,6 +37,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     >
       <body className="min-h-screen bg-[#0B0B0B] text-[#F5F0E6] antialiased selection:bg-[#F5F0E6] selection:text-[#0B0B0B]">
         <SmoothScroll />
+        <VisitorTracker />
         {children}
       </body>
     </html>

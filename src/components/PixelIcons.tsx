@@ -38,6 +38,27 @@ export function PixelArrowRight(props: SVGProps<SVGSVGElement>) {
   );
 }
 
+export function PixelCheck(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg
+      viewBox="0 0 16 16"
+      fill="currentColor"
+      aria-hidden="true"
+      className="h-3.5 w-3.5"
+      {...props}
+    >
+      <rect x="2" y="8" width="2" height="3" />
+      <rect x="3" y="9" width="2" height="3" />
+      <rect x="5" y="10" width="2" height="3" />
+      <rect x="6" y="11" width="2" height="2" />
+      <rect x="7" y="9" width="2" height="3" />
+      <rect x="9" y="7" width="2" height="3" />
+      <rect x="11" y="5" width="2" height="3" />
+      <rect x="13" y="3" width="2" height="3" />
+    </svg>
+  );
+}
+
 export function PixelArrowDown(props: SVGProps<SVGSVGElement>) {
   return (
     <svg

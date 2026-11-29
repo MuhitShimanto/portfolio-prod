@@ -4,16 +4,31 @@ import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { OsmoButton } from "@/components/OsmoButton";
-import { PixelArrowUpRight, PixelCorners } from "@/components/PixelIcons";
+import { PixelArrowUpRight, PixelCheck, PixelCorners } from "@/components/PixelIcons";
 import type { PortfolioPayload } from "@/lib/portfolio-data";
 
 gsap.registerPlugin(ScrollTrigger);
 
 export function ContactSection({ profile }: { profile: PortfolioPayload["profile"] }) {
   const sectionRef = useRef<HTMLElement>(null);
+  const resetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const loadedAtRef = useRef<number>(0);
   const [status, setStatus] = useState<"idle" | "submitting" | "success" | "error">("idle");
   const [errorMsg, setErrorMsg] = useState("");
-  const [form, setForm] = useState({ name: "", email: "", subject: "", message: "" });
+  const [form, setForm] = useState({
+    name: "",
+    email: "",
+    subject: "",
+    message: "",
+    website: "",
+  });
+
+  useEffect(() => {
+    loadedAtRef.current = Date.now();
+    return () => {
+      if (resetTimerRef.current) clearTimeout(resetTimerRef.current);
+    };
+  }, []);
 
   useEffect(() => {
     if (!sectionRef.current) return;
@@ -40,24 +55,46 @@ export function ContactSection({ profile }: { profile: PortfolioPayload["profile
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (status === "submitting") return;
+    if (resetTimerRef.current) clearTimeout(resetTimerRef.current);
+
     setStatus("submitting");
     setErrorMsg("");
+    const startedAt = Date.now();
 
     try {
       const res = await fetch("/api/contact", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(form),
+        body: JSON.stringify({
+          ...form,
+          formLoadedAt: loadedAtRef.current,
+        }),
       });
       const data = await res.json();
+
+      const elapsed = Date.now() - startedAt;
+      if (elapsed < 600) {
+        await new Promise((resolve) => setTimeout(resolve, 600 - elapsed));
+      }
+
       if (!res.ok) {
         setStatus("error");
         setErrorMsg(data.error || "Failed to send message.");
         return;
       }
+
       setStatus("success");
-      setForm({ name: "", email: "", subject: "", message: "" });
+      setForm({ name: "", email: "", subject: "", message: "", website: "" });
+      loadedAtRef.current = Date.now();
+      resetTimerRef.current = setTimeout(() => {
+        setStatus("idle");
+      }, 3000);
     } catch {
+      const elapsed = Date.now() - startedAt;
+      if (elapsed < 600) {
+        await new Promise((resolve) => setTimeout(resolve, 600 - elapsed));
+      }
       setStatus("error");
       setErrorMsg("Network error. Please try again.");
     }
@@ -87,6 +124,17 @@ export function ContactSection({ profile }: { profile: PortfolioPayload["profile
           <PixelCorners tone="light" />
 
           <form onSubmit={handleSubmit} className="space-y-4">
+            {/* Honeypot field for bot defense */}
+            <input
+              type="text"
+              name="website"
+              tabIndex={-1}
+              autoComplete="off"
+              aria-hidden="true"
+              value={form.website}
+              onChange={(e) => setForm({ ...form, website: e.target.value })}
+              className="pointer-events-none absolute -left-[9999px] h-0 w-0 opacity-0"
+            />
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <label className="mb-1.5 block font-mono text-[11px] text-[#5A564E] uppercase">
@@ -152,8 +200,43 @@ export function ContactSection({ profile }: { profile: PortfolioPayload["profile
             )}
 
             <div className="flex flex-wrap items-center justify-between gap-6 pt-4">
-              <OsmoButton type="submit" disabled={status === "submitting"}>
-                {status === "submitting" ? "Sending..." : "Send Message"}
+              <OsmoButton
+                type="submit"
+                disabled={status === "submitting"}
+                variant={status === "success" ? "success" : "primary"}
+                icon={status === "submitting" || status === "success" ? "none" : "right"}
+                startIcon={
+                  status === "submitting" ? (
+                    <svg
+                      className="h-3.5 w-3.5 animate-spin"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      aria-hidden="true"
+                    >
+                      <circle
+                        className="opacity-25"
+                        cx="12"
+                        cy="12"
+                        r="10"
+                        stroke="currentColor"
+                        strokeWidth="3"
+                      />
+                      <path
+                        className="opacity-90"
+                        fill="currentColor"
+                        d="M4 12a8 8 0 018-8v3a5 5 0 00-5 5H4z"
+                      />
+                    </svg>
+                  ) : status === "success" ? (
+                    <PixelCheck className="h-4 w-4 shrink-0" />
+                  ) : undefined
+                }
+              >
+                {status === "submitting"
+                  ? "Sending..."
+                  : status === "success"
+                    ? "Message Sent"
+                    : "Send Message"}
               </OsmoButton>
 
               {profile.showBookingCta && profile.bookingUrl && (

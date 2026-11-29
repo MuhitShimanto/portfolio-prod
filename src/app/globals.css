@@ -77,23 +77,19 @@ body {
   will-change: transform;
 }
 
-.animate-marquee:hover {
-  animation-play-state: paused;
-}
-
 /* Borderless radial portrait dissolve matched to #0B0B0B (tight feather to 0% before box edge) */
 .portrait-dissolve {
   -webkit-mask-image: radial-gradient(
-    ellipse 66% 70% at 50% 44%,
-    #000000 28%,
-    rgba(0, 0, 0, 0.55) 54%,
-    transparent 78%
+    ellipse 68% 74% at 50% 48%,
+    #000000 34%,
+    rgba(0, 0, 0, 0.65) 58%,
+    transparent 82%
   );
   mask-image: radial-gradient(
-    ellipse 66% 70% at 50% 44%,
-    #000000 28%,
-    rgba(0, 0, 0, 0.55) 54%,
-    transparent 78%
+    ellipse 68% 74% at 50% 48%,
+    #000000 34%,
+    rgba(0, 0, 0, 0.65) 58%,
+    transparent 82%
   );
 }
 

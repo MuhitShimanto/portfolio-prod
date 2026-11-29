@@ -85,6 +85,20 @@ model Experience {
   order       Int      @default(0)
 }
 
+model Education {
+  id          String   @id @default(cuid())
+  institution String
+  degree      String
+  period      String
+  location    String
+  grade       String?
+  showGrade   Boolean  @default(true)
+  description String
+  highlights  String[]
+  coursework  String[]
+  order       Int      @default(0)
+}
+
 model Skill {
   id          String  @id @default(cuid())
   name        String
@@ -107,6 +121,41 @@ model ContactMessage {
   email     String
   subject   String
   message   String
+  ipHash    String?
   status    MessageStatus @default(UNREAD)
   createdAt DateTime      @default(now())
+
+  @@index([ipHash, createdAt])
+}
+
+model SecurityEvent {
+  id        String   @id @default(cuid())
+  type      String
+  severity  String
+  ipHash    String
+  ipMasked  String
+  country   String?
+  path      String
+  userAgent String?
+  details   String
+  resolved  Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([ipHash, createdAt])
+  @@index([type])
+}
+
+model VisitorLog {
+  id        String   @id @default(cuid())
+  visitorId String
+  path      String
+  referrer  String?
+  country   String?
+  device    String
+  userAgent String?
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([visitorId, createdAt])
 }

@@ -55,7 +55,7 @@ export function Footer({ profile, navItems }: FooterProps) {
             </ul>
           </div>
 
-          {/* Column 3: Connect & Admin */}
+          {/* Column 3: Connect */}
           <div className="lg:col-span-4">
             <h3 className="font-mono text-[11px] font-semibold tracking-widest text-[#5A564E] uppercase">
               Connect
@@ -118,9 +118,7 @@ export function Footer({ profile, navItems }: FooterProps) {
           <span>
             © 2026 {profile.name}. Crafted with Next.js, Motion, GSAP &amp; PostgreSQL.
           </span>
-          <Link href="/admin" className="transition-colors hover:text-[#0B0B0B]">
-            Admin Console →
-          </Link>
+          <span>{profile.location}</span>
         </div>
       </div>
     </footer>

@@ -6,16 +6,29 @@ import { AdminConsole } from "@/components/admin/AdminConsole";
 async function AdminContent() {
   const { admin } = await requireAdmin();
 
-  const [profile, navItems, projects, experiences, skills, messages, adminUsers] =
-    await Promise.all([
-      prisma.siteProfile.findUnique({ where: { id: "default" } }),
-      prisma.navItem.findMany({ orderBy: { order: "asc" } }),
-      prisma.project.findMany({ orderBy: { order: "asc" } }),
-      prisma.experience.findMany({ orderBy: { order: "asc" } }),
-      prisma.skill.findMany({ orderBy: { order: "asc" } }),
-      prisma.contactMessage.findMany({ orderBy: { createdAt: "desc" } }),
-      prisma.adminUser.findMany({ orderBy: { createdAt: "asc" } }),
-    ]);
+  const [
+    profile,
+    navItems,
+    projects,
+    experiences,
+    education,
+    skills,
+    messages,
+    adminUsers,
+    securityEvents,
+    visitorLogs,
+  ] = await Promise.all([
+    prisma.siteProfile.findUnique({ where: { id: "default" } }),
+    prisma.navItem.findMany({ orderBy: { order: "asc" } }),
+    prisma.project.findMany({ orderBy: { order: "asc" } }),
+    prisma.experience.findMany({ orderBy: { order: "asc" } }),
+    prisma.education.findMany({ orderBy: { order: "asc" } }),
+    prisma.skill.findMany({ orderBy: { order: "asc" } }),
+    prisma.contactMessage.findMany({ orderBy: { createdAt: "desc" } }),
+    prisma.adminUser.findMany({ orderBy: { createdAt: "asc" } }),
+    prisma.securityEvent.findMany({ orderBy: { createdAt: "desc" }, take: 50 }),
+    prisma.visitorLog.findMany({ orderBy: { createdAt: "desc" }, take: 50 }),
+  ]);
 
   if (!profile) {
     return (
@@ -36,9 +49,12 @@ async function AdminContent() {
       navItems={navItems}
       projects={projects}
       experiences={experiences}
+      education={education}
       skills={skills}
       messages={messages}
       adminUsers={adminUsers}
+      securityEvents={securityEvents}
+      visitorLogs={visitorLogs}
     />
   );
 }

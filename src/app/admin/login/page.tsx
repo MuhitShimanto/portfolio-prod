@@ -44,7 +44,7 @@ export default function AdminLoginPage({
     <div className="bg-pixel-grid flex min-h-screen flex-col items-center justify-center bg-[#0B0B0B] px-4 py-12">
       <Suspense
         fallback={
-          <div className="h-[440px] w-full max-w-md border border-[#F5F0E6]/10 bg-[#121212]" />
+          <div className="h-[460px] w-full max-w-md animate-pulse rounded-3xl border border-[#F5F0E6]/10 bg-[#121212]" />
         }
       >
         <AdminLoginContent searchParams={searchParams} />

@@ -3,14 +3,14 @@ import { Preloader } from "@/components/Preloader";
 import { Navbar } from "@/components/Navbar";
 import { HeroBento } from "@/components/HeroBento";
 import { ProjectsSection } from "@/components/ProjectsSection";
-import { ExperienceSection } from "@/components/ExperienceSection";
+import { EducationSection } from "@/components/EducationSection";
 import { StackSection } from "@/components/StackSection";
 import { ContactSection } from "@/components/ContactSection";
 import { Footer } from "@/components/Footer";
 import { getPortfolioData } from "@/lib/portfolio-data";
 
 export default async function HomePage() {
-  const { profile, navItems, projects, experiences, skills } = await getPortfolioData();
+  const { profile, navItems, projects, education, skills } = await getPortfolioData();
   const featuredProject = projects.find((p) => p.featured) ?? projects[0];
 
   return (
@@ -26,8 +26,8 @@ export default async function HomePage() {
             <ProjectsSection projects={projects} />
           )}
 
-          {profile.showExperience && experiences.length > 0 && (
-            <ExperienceSection experiences={experiences} />
+          {education.length > 0 && (
+            <EducationSection education={education} />
           )}
 
           {profile.showStack && skills.length > 0 && <StackSection skills={skills} />}

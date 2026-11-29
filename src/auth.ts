@@ -35,7 +35,25 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         },
       });
 
-      return Boolean(admin);
+      if (!admin) {
+        try {
+          await prisma.securityEvent.create({
+            data: {
+              type: "AUTH_DENIED",
+              severity: "HIGH",
+              ipHash: "oauth-callback",
+              ipMasked: "OAuth",
+              path: "/admin/login",
+              details: `Unauthorized admin sign-in attempt (${account?.provider ?? "unknown"}: ${email ?? githubLogin ?? "no-identity"})`,
+            },
+          });
+        } catch {
+          // Do not block auth response if audit log fails
+        }
+        return false;
+      }
+
+      return true;
     },
     async jwt({ token, user, account, profile }) {
       if (user?.email) {

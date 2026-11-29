@@ -58,10 +58,15 @@ async function main() {
     await prisma.navItem.createMany({
       data: [
         { label: "Projects", href: "#projects", visible: true, isExternal: false, order: 1 },
-        { label: "Experience", href: "#experience", visible: true, isExternal: false, order: 2 },
+        { label: "Education", href: "#education", visible: true, isExternal: false, order: 2 },
         { label: "Stack", href: "#stack", visible: true, isExternal: false, order: 3 },
         { label: "Contact", href: "#contact", visible: true, isExternal: false, order: 4 },
       ],
+    });
+  } else {
+    await prisma.navItem.updateMany({
+      where: { href: "#experience" },
+      data: { label: "Education", href: "#education" },
     });
   }
 
@@ -237,6 +242,57 @@ async function main() {
         { name: "Vercel & Netlify", category: "Tools & Design", iconKey: "sparkles", imageUrl: "https://img.icons8.com/color/96/cloud.png", proficiency: "Production", order: 19 },
         { name: "Figma", category: "Tools & Design", iconKey: "grid", imageUrl: "https://img.icons8.com/color/96/figma--v1.png", proficiency: "Production", order: 20 },
         { name: "Illustrator & Photoshop", category: "Tools & Design", iconKey: "palette", imageUrl: "https://img.icons8.com/color/96/adobe-photoshop--v1.png", proficiency: "Tools", order: 21 },
+      ],
+    });
+  }
+
+  const existingEducation = await prisma.education.count();
+  if (existingEducation === 0) {
+    await prisma.education.createMany({
+      data: [
+        {
+          institution: "University Name (Edit in Admin)",
+          degree: "B.Sc. in Computer Science & Engineering",
+          period: "2022 — Present",
+          location: "Dhaka, Bangladesh",
+          grade: "CGPA: 3.80 / 4.00",
+          description:
+            "Undergraduate focus on full-stack web architecture, algorithms, database systems, and human-computer interaction.",
+          highlights: [
+            "Built full-stack SaaS and portfolio projects using Next.js, TypeScript, and PostgreSQL",
+            "Active contributor to campus software engineering & competitive programming circles",
+          ],
+          coursework: ["Data Structures", "Algorithms", "DBMS", "Operating Systems", "Software Engineering"],
+          order: 1,
+        },
+        {
+          institution: "College Name (Edit in Admin)",
+          degree: "Higher Secondary Certificate (HSC) — Science",
+          period: "2019 — 2021",
+          location: "Bangladesh",
+          grade: "GPA: 5.00 / 5.00",
+          description:
+            "Completed higher secondary education in Science with strong foundations in mathematics, physics, and ICT.",
+          highlights: [
+            "Focused on analytical problem solving, higher mathematics, and introductory programming",
+          ],
+          coursework: ["Higher Mathematics", "Physics", "Chemistry", "ICT"],
+          order: 2,
+        },
+        {
+          institution: "High School Name (Edit in Admin)",
+          degree: "Secondary School Certificate (SSC) — Science",
+          period: "2017 — 2019",
+          location: "Bangladesh",
+          grade: "GPA: 5.00 / 5.00",
+          description:
+            "Built early curiosity in computing, web fundamentals, and logical reasoning.",
+          highlights: [
+            "Graduated with distinction in Science and Mathematics",
+          ],
+          coursework: ["Mathematics", "General Science", "Computer Basics"],
+          order: 3,
+        },
       ],
     });
   }

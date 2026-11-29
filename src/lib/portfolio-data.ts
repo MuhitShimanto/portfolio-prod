@@ -68,6 +68,19 @@ export interface PortfolioPayload {
     techUsed: string[];
     order: number;
   }[];
+  education: {
+    id: string;
+    institution: string;
+    degree: string;
+    period: string;
+    location: string;
+    grade: string | null;
+    showGrade: boolean;
+    description: string;
+    highlights: string[];
+    coursework: string[];
+    order: number;
+  }[];
   skills: {
     id: string;
     name: string;
@@ -113,7 +126,7 @@ const FALLBACK_PORTFOLIO: PortfolioPayload = {
   },
   navItems: [
     { id: "nav-1", label: "Projects", href: "#projects", visible: true, isExternal: false, order: 1 },
-    { id: "nav-2", label: "Experience", href: "#experience", visible: true, isExternal: false, order: 2 },
+    { id: "nav-2", label: "Education", href: "#education", visible: true, isExternal: false, order: 2 },
     { id: "nav-3", label: "Stack", href: "#stack", visible: true, isExternal: false, order: 3 },
     { id: "nav-4", label: "Contact", href: "#contact", visible: true, isExternal: false, order: 4 },
   ],
@@ -254,6 +267,55 @@ const FALLBACK_PORTFOLIO: PortfolioPayload = {
       order: 3,
     },
   ],
+  education: [
+    {
+      id: "edu-1",
+      institution: "University Name (Edit in Admin)",
+      degree: "B.Sc. in Computer Science & Engineering",
+      period: "2022 — Present",
+      location: "Dhaka, Bangladesh",
+      grade: "CGPA: 3.80 / 4.00",
+      showGrade: true,
+      description:
+        "Undergraduate focus on full-stack web architecture, algorithms, database systems, and human-computer interaction.",
+      highlights: [
+        "Built full-stack SaaS and portfolio projects using Next.js, TypeScript, and PostgreSQL",
+        "Active contributor to campus software engineering & competitive programming circles",
+      ],
+      coursework: ["Data Structures", "Algorithms", "DBMS", "Operating Systems", "Software Engineering"],
+      order: 1,
+    },
+    {
+      id: "edu-2",
+      institution: "College Name (Edit in Admin)",
+      degree: "Higher Secondary Certificate (HSC) — Science",
+      period: "2019 — 2021",
+      location: "Bangladesh",
+      grade: "GPA: 5.00 / 5.00",
+      showGrade: true,
+      description:
+        "Completed higher secondary education in Science with strong foundations in mathematics, physics, and ICT.",
+      highlights: [
+        "Focused on analytical problem solving, higher mathematics, and introductory programming",
+      ],
+      coursework: ["Higher Mathematics", "Physics", "Chemistry", "ICT"],
+      order: 2,
+    },
+    {
+      id: "edu-3",
+      institution: "High School Name (Edit in Admin)",
+      degree: "Secondary School Certificate (SSC) — Science",
+      period: "2017 — 2019",
+      location: "Bangladesh",
+      grade: "GPA: 5.00 / 5.00",
+      showGrade: true,
+      description:
+        "Built early curiosity in computing, web fundamentals, and logical reasoning.",
+      highlights: ["Graduated with distinction in Science and Mathematics"],
+      coursework: ["Mathematics", "General Science", "Computer Basics"],
+      order: 3,
+    },
+  ],
   skills: [
     { id: "sk-1", name: "TypeScript", category: "Languages", iconKey: "code", imageUrl: "https://img.icons8.com/color/96/typescript.png", proficiency: "Core", order: 1 },
     { id: "sk-2", name: "JavaScript", category: "Languages", iconKey: "code", imageUrl: "https://img.icons8.com/color/96/javascript--v1.png", proficiency: "Core", order: 2 },
@@ -314,12 +376,13 @@ export async function getPortfolioData(): Promise<PortfolioPayload> {
   cacheLife("max");
 
   try {
-    const [profileRow, navItems, projects, experiences, skills] = await withDbRetry(() =>
+    const [profileRow, navItems, projects, experiences, education, skills] = await withDbRetry(() =>
       Promise.all([
         prisma.siteProfile.findUnique({ where: { id: "default" } }),
         prisma.navItem.findMany({ where: { visible: true }, orderBy: { order: "asc" } }),
         prisma.project.findMany({ where: { published: true }, orderBy: { order: "asc" } }),
         prisma.experience.findMany({ orderBy: { order: "asc" } }),
+        prisma.education.findMany({ orderBy: { order: "asc" } }),
         prisma.skill.findMany({ orderBy: { order: "asc" } }),
       ])
     );
@@ -336,6 +399,7 @@ export async function getPortfolioData(): Promise<PortfolioPayload> {
       navItems,
       projects,
       experiences,
+      education,
       skills,
     };
   } catch {

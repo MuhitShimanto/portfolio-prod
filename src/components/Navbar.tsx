@@ -37,11 +37,10 @@ export function Navbar({ profile, navItems }: NavbarProps) {
     <>
       {/* Top Inline Header (visible at top over the dark Hero) */}
       <header
-        className={`fixed top-0 right-0 left-0 z-40 transition-all duration-300 ${
-          scrolled
-            ? "pointer-events-none -translate-y-4 opacity-0"
-            : "border-b border-[#F5F0E6]/8 bg-[#0B0B0B]/80 backdrop-blur-md"
-        }`}
+        className={`fixed top-0 right-0 left-0 z-40 transition-all duration-300 ${scrolled
+          ? "pointer-events-none -translate-y-4 opacity-0"
+          : "border-b border-[#F5F0E6]/8 bg-[#0B0B0B]/80 backdrop-blur-md"
+          }`}
       >
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-8">
           <Link
@@ -117,7 +116,7 @@ export function Navbar({ profile, navItems }: NavbarProps) {
             <Link
               href="/"
               onClick={() => setMenuOpen(false)}
-              className="pointer-events-auto flex items-center gap-2 border border-[#0B0B0B]/15 bg-[#FAF7F0]/90 px-3 py-2 text-[#0B0B0B] shadow-sm backdrop-blur-md transition-colors hover:border-[#0B0B0B]/35"
+              className="pointer-events-auto flex items-center gap-2 border-2 border-[#455CE9]/75 bg-[#FAF7F0]/90 px-3 py-2 text-[#0B0B0B] shadow-sm backdrop-blur-md transition-colors hover:border-[#455CE9]"
             >
               <PixelTerminal className="h-3.5 w-3.5" />
               <span className="font-mono text-xs font-semibold tracking-wider uppercase">
@@ -130,32 +129,28 @@ export function Navbar({ profile, navItems }: NavbarProps) {
               onClick={() => setMenuOpen((prev) => !prev)}
               aria-expanded={menuOpen}
               aria-label={menuOpen ? "Close menu" : "Open menu"}
-              className={`group pointer-events-auto relative flex h-13 w-13 flex-col items-center justify-center gap-1.5 rounded-full border shadow-md transition-all duration-300 hover:scale-105 ${
-                menuOpen
-                  ? "border-[#455CE9] bg-[#455CE9] text-[#F5F0E6]"
-                  : "border-[#0B0B0B]/15 bg-[#0B0B0B] text-[#F5F0E6] hover:border-[#455CE9] hover:bg-[#455CE9]"
-              }`}
+              className={`group pointer-events-auto relative flex h-13 w-13 flex-col items-center justify-center gap-1.5 rounded-full border-2 shadow-md transition-all duration-300 hover:scale-105 ${menuOpen
+                ? "border-[#455CE9] bg-[#455CE9] text-[#F5F0E6]"
+                : "border-[#455CE9] bg-[#0B0B0B] text-[#F5F0E6] hover:border-[#455CE9] hover:bg-[#455CE9]"
+                }`}
             >
               <span
-                className={`block h-[1.5px] w-5 origin-center bg-current transition-all duration-300 ease-out ${
-                  menuOpen
-                    ? "translate-y-[7.5px] rotate-45"
-                    : "group-hover:w-3.5 group-hover:-translate-x-0.5"
-                }`}
+                className={`block h-[1.5px] w-5 origin-center bg-current transition-all duration-300 ease-out ${menuOpen
+                  ? "translate-y-[7.5px] rotate-45"
+                  : "group-hover:w-3.5 group-hover:-translate-x-0.5"
+                  }`}
               />
               <span
-                className={`block h-[1.5px] w-5 bg-current transition-all duration-300 ease-out ${
-                  menuOpen
-                    ? "opacity-0"
-                    : "opacity-100 group-hover:translate-x-0.5"
-                }`}
+                className={`block h-[1.5px] w-5 bg-current transition-all duration-300 ease-out ${menuOpen
+                  ? "opacity-0"
+                  : "opacity-100 group-hover:translate-x-0.5"
+                  }`}
               />
               <span
-                className={`block h-[1.5px] w-5 origin-center bg-current transition-all duration-300 ease-out ${
-                  menuOpen
-                    ? "-translate-y-[7.5px] -rotate-45"
-                    : "group-hover:w-3.5 group-hover:-translate-x-0.5"
-                }`}
+                className={`block h-[1.5px] w-5 origin-center bg-current transition-all duration-300 ease-out ${menuOpen
+                  ? "-translate-y-[7.5px] -rotate-45"
+                  : "group-hover:w-3.5 group-hover:-translate-x-0.5"
+                  }`}
               />
             </button>
           </motion.div>

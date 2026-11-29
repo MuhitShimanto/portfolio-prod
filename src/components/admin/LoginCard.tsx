@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { PixelArrowRight, PixelCorners, PixelTerminal } from "@/components/PixelIcons";
+import { useFormStatus } from "react-dom";
+import { OsmoButton } from "@/components/OsmoButton";
+import { PixelTerminal } from "@/components/PixelIcons";
 
 interface LoginCardProps {
   error?: string;
@@ -9,25 +11,52 @@ interface LoginCardProps {
   githubAction: () => Promise<void>;
 }
 
+function OAuthSubmitButton({
+  idleLabel,
+  pendingLabel,
+  variant,
+}: {
+  idleLabel: string;
+  pendingLabel: string;
+  variant: "primary" | "outline";
+}) {
+  const { pending } = useFormStatus();
+
+  return (
+    <OsmoButton
+      type="submit"
+      variant={variant}
+      size="md"
+      disabled={pending}
+      icon={pending ? "none" : "right"}
+      className="w-full"
+    >
+      {pending ? pendingLabel : idleLabel}
+    </OsmoButton>
+  );
+}
+
 export function LoginCard({ error, googleAction, githubAction }: LoginCardProps) {
   const [manualNotice, setManualNotice] = useState(false);
 
   return (
-    <div className="relative w-full max-w-md border border-[#F5F0E6]/12 bg-[#121212] p-7 sm:p-8">
-      <PixelCorners />
-
-      <div className="flex items-center gap-2.5">
-        <span className="flex h-8 w-8 items-center justify-center border border-[#F5F0E6]/15 bg-[#0B0B0B] text-[#F5F0E6]">
+    <div className="relative w-full max-w-md rounded-3xl border border-[#F5F0E6]/12 bg-[#121212] p-7 shadow-2xl sm:p-9">
+      <div className="flex items-center gap-3">
+        <span className="flex h-10 w-10 items-center justify-center rounded-2xl border border-[#F5F0E6]/15 bg-[#0B0B0B] text-[#455CE9]">
           <PixelTerminal className="h-4 w-4" />
         </span>
         <div>
-          <h1 className="text-lg font-semibold tracking-tight text-[#F5F0E6]">Admin Console</h1>
-          <p className="font-mono text-[11px] text-[#A3A098]">Owner authentication required</p>
+          <h1 className="font-hero text-xl font-bold tracking-tight text-[#F5F0E6]">
+            Portfolio Studio
+          </h1>
+          <p className="font-mono text-[11px] text-[#A3A098]">
+            Owner authentication required
+          </p>
         </div>
       </div>
 
       {error && (
-        <div className="mt-5 border border-red-500/30 bg-red-500/10 px-3.5 py-2.5 font-mono text-xs text-red-300">
+        <div className="mt-5 rounded-2xl border border-red-500/30 bg-red-500/10 px-4 py-3 font-mono text-xs text-red-300">
           {error === "AccessDenied"
             ? "Access denied: this account is not in the AdminUser allowlist."
             : "Authentication failed. Check OAuth configuration and try again."}
@@ -35,25 +64,21 @@ export function LoginCard({ error, googleAction, githubAction }: LoginCardProps)
       )}
 
       {/* Working OAuth Providers */}
-      <div className="mt-6 space-y-2.5">
+      <div className="mt-7 space-y-3">
         <form action={googleAction}>
-          <button
-            type="submit"
-            className="flex w-full items-center justify-center gap-2.5 rounded-md bg-[#F5F0E6] px-4 py-2.5 text-sm font-semibold text-[#0B0B0B] transition-opacity hover:opacity-90"
-          >
-            <span>Continue with Google</span>
-            <PixelArrowRight className="h-3.5 w-3.5" />
-          </button>
+          <OAuthSubmitButton
+            idleLabel="Continue with Google"
+            pendingLabel="Connecting Google..."
+            variant="primary"
+          />
         </form>
 
         <form action={githubAction}>
-          <button
-            type="submit"
-            className="flex w-full items-center justify-center gap-2.5 rounded-md border border-[#F5F0E6]/15 bg-[#0B0B0B] px-4 py-2.5 text-sm font-medium text-[#F5F0E6] transition-colors hover:border-[#F5F0E6]/35 hover:bg-[#171717]"
-          >
-            <span>Continue with GitHub</span>
-            <PixelArrowRight className="h-3.5 w-3.5" />
-          </button>
+          <OAuthSubmitButton
+            idleLabel="Continue with GitHub"
+            pendingLabel="Connecting GitHub..."
+            variant="outline"
+          />
         </form>
       </div>
 
@@ -71,38 +96,38 @@ export function LoginCard({ error, googleAction, githubAction }: LoginCardProps)
           e.preventDefault();
           setManualNotice(true);
         }}
-        className="space-y-3"
+        className="space-y-3.5"
       >
         <div>
-          <label className="mb-1 block font-mono text-[11px] text-[#A3A098] uppercase">
+          <label className="mb-1.5 block font-mono text-[11px] text-[#A3A098] uppercase">
             Email
           </label>
           <input
             type="email"
             placeholder="owner@domain.com"
-            className="w-full border border-[#F5F0E6]/10 bg-[#0B0B0B] px-3 py-2 text-sm text-[#F5F0E6] placeholder:text-[#6E6B64] focus:border-[#F5F0E6]/30 focus:outline-none"
+            className="w-full rounded-xl border border-[#F5F0E6]/12 bg-[#0B0B0B] px-3.5 py-2.5 text-sm text-[#F5F0E6] placeholder:text-[#6E6B64] focus:border-[#455CE9] focus:outline-none"
           />
         </div>
         <div>
-          <label className="mb-1 block font-mono text-[11px] text-[#A3A098] uppercase">
+          <label className="mb-1.5 block font-mono text-[11px] text-[#A3A098] uppercase">
             Password
           </label>
           <input
             type="password"
             placeholder="••••••••••••"
-            className="w-full border border-[#F5F0E6]/10 bg-[#0B0B0B] px-3 py-2 text-sm text-[#F5F0E6] placeholder:text-[#6E6B64] focus:border-[#F5F0E6]/30 focus:outline-none"
+            className="w-full rounded-xl border border-[#F5F0E6]/12 bg-[#0B0B0B] px-3.5 py-2.5 text-sm text-[#F5F0E6] placeholder:text-[#6E6B64] focus:border-[#455CE9] focus:outline-none"
           />
         </div>
 
         {manualNotice && (
-          <p className="border border-[#F5F0E6]/15 bg-[#0B0B0B] px-3 py-2 font-mono text-[11px] text-[#A3A098]">
+          <p className="rounded-xl border border-[#F5F0E6]/15 bg-[#0B0B0B] px-3.5 py-2.5 font-mono text-[11px] text-[#A3A098]">
             Manual login is disabled. Please sign in using Google or GitHub OAuth above.
           </p>
         )}
 
         <button
           type="submit"
-          className="w-full rounded-md border border-[#F5F0E6]/12 bg-[#171717] px-4 py-2 font-mono text-xs text-[#A3A098] transition-colors hover:border-[#F5F0E6]/25 hover:text-[#F5F0E6]"
+          className="w-full cursor-pointer rounded-full border border-[#F5F0E6]/12 bg-[#171717] px-4 py-2.5 font-mono text-xs text-[#A3A098] transition-colors hover:border-[#F5F0E6]/30 hover:text-[#F5F0E6]"
         >
           Sign In
         </button>

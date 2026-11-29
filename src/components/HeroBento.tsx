@@ -35,12 +35,12 @@ const PIXEL_STEP_BARS = [
   "h-9 w-8",
   "h-4 w-14",
   "h-8 w-8",
-  "h-3 flex-1",
+  "h-0 flex-1",
   "h-6 w-10",
   "h-10 w-8",
   "h-4 w-12",
   "h-7 w-8",
-  "h-3 flex-1",
+  "h-0 flex-1",
   "h-8 w-10",
   "h-5 w-8",
   "h-9 w-8",
@@ -115,7 +115,7 @@ export function HeroBento({ profile }: HeroBentoProps) {
   return (
     <section
       ref={heroRef}
-      className="relative flex min-h-[94vh] flex-col justify-between overflow-hidden bg-[#0B0B0B] pt-28 pb-24 text-[#F5F0E6] sm:pt-36 sm:pb-28"
+      className="relative flex min-h-[100dvh] flex-col justify-between overflow-hidden bg-[#0B0B0B] pt-16 pb-20 text-[#F5F0E6] sm:pt-20 sm:pb-24"
     >
       {/* Wider pixel dot-matrix grid */}
       <div className="bg-pixel-grid pointer-events-none absolute inset-0 opacity-45" />
@@ -148,6 +148,17 @@ export function HeroBento({ profile }: HeroBentoProps) {
         ref={portraitRef}
         className="hero-fade pointer-events-none relative mx-auto flex w-full max-w-[400px] justify-center opacity-0 sm:max-w-[440px]"
       >
+        <div className="absolute top-1/4 right-2 z-20 text-right sm:right-0 sm:translate-x-3/4">
+          <p
+            style={{ fontFamily: "var(--font-hero)" }}
+            className="text-4xl leading-[1.02] font-semibold tracking-tight whitespace-nowrap text-[#F5F0E6] sm:text-6xl lg:text-[68px]"
+          >
+            Hi, I am <span className="italic text-[#455CE9]">Muhit</span>
+          </p>
+          <p className="mt-2 font-mono text-xs tracking-widest text-[#A3A098] uppercase sm:mt-3">
+            {profile.roleTitle}
+          </p>
+        </div>
         <Image
           src="/images/developer.webp"
           alt={`${profile.name} portrait`}
@@ -159,14 +170,10 @@ export function HeroBento({ profile }: HeroBentoProps) {
       </div>
 
       {/* Spacious Editorial Foreground Overlay */}
-      <div className="relative z-10 mx-auto -mt-20 w-full max-w-7xl px-4 sm:-mt-28 sm:px-8">
+      <div className="relative z-10 mx-auto -mt-12 w-full max-w-7xl px-4 sm:-mt-16 sm:px-8">
         <div className="flex flex-col justify-between gap-10 lg:flex-row lg:items-end">
-          {/* Left: Minimalist Headline & Role */}
+          {/* Left: Minimalist Headline */}
           <div className="max-w-3xl">
-            <p className="hero-fade mb-4 font-mono text-xs tracking-widest text-[#A3A098] uppercase opacity-0">
-              {profile.name} — {profile.roleTitle}
-            </p>
-
             <h1
               style={{ fontFamily: "var(--font-hero)" }}
               className="text-4xl leading-[1.02] font-semibold tracking-tight text-[#F5F0E6] sm:text-6xl lg:text-[68px]"
@@ -182,23 +189,11 @@ export function HeroBento({ profile }: HeroBentoProps) {
             </h1>
           </div>
 
-          {/* Right: Minimal CTAs */}
+          {/* Right: Minimal CTA */}
           <div className="hero-fade flex flex-wrap items-center gap-3.5 opacity-0">
-            <OsmoButton href="#projects" icon="down">
+            <OsmoButton href="#projects" variant="outline" icon="down">
               Selected Work
             </OsmoButton>
-
-            {profile.showBookingCta && profile.bookingUrl && (
-              <OsmoButton
-                href={profile.bookingUrl}
-                target="_blank"
-                rel="noreferrer"
-                variant="outline"
-                icon="upRight"
-              >
-                Book a Call
-              </OsmoButton>
-            )}
           </div>
         </div>
       </div>
@@ -213,7 +208,6 @@ export function HeroBento({ profile }: HeroBentoProps) {
             <div key={idx} className={`${cls} bg-[#F5F0E6]`} />
           ))}
         </div>
-        <div className="absolute right-0 bottom-0 left-0 h-3 bg-[#F5F0E6]" />
       </div>
     </section>
   );
