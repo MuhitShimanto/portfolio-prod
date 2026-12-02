@@ -1,3 +1,4 @@
+import { LocalTime } from "@/components/LocalTime";
 import { PixelArrowUpRight, PixelTerminal } from "@/components/PixelIcons";
 import { normalizeMessengerUrl, normalizeWhatsappUrl } from "@/lib/contact-links";
 import type { PortfolioPayload } from "@/lib/portfolio-data";
@@ -140,9 +141,12 @@ export function Footer({ profile, navItems }: FooterProps) {
         {/* Bottom Copyright Strip */}
         <div className="mt-12 flex flex-col items-center justify-between gap-4 border-t border-[#0B0B0B]/10 pt-6 font-mono text-xs text-[#5A564E] sm:flex-row">
           <span>
-            © 2026 {profile.name}. Crafted with Next.js, GSAP &amp; PostgreSQL.
+            © 2026 {profile.name}.
           </span>
-          <span>{profile.location}</span>
+          <span className="inline-flex items-center gap-1.5">
+            <span>{profile.location}</span>
+            <LocalTime />
+          </span>
         </div>
       </div>
     </footer>
