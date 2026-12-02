@@ -18,6 +18,8 @@ model SiteProfile {
   bio               String
   location          String
   email             String
+  whatsappUrl       String?
+  messengerUrl      String?
   bookingUrl        String?
   githubUrl         String?
   linkedinUrl       String?
@@ -54,23 +56,26 @@ model NavItem {
 }
 
 model Project {
-  id           String   @id @default(cuid())
-  slug         String   @unique
-  title        String
-  tagline      String
-  description  String
-  category     String
-  techStack    String[]
-  liveUrl      String?
-  repoUrl      String?
-  imageUrl     String?
-  metricsBadge String?
-  highlights   String[]
-  featured     Boolean  @default(false)
-  published    Boolean  @default(true)
-  order        Int      @default(0)
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  id               String   @id @default(cuid())
+  slug             String   @unique
+  title            String
+  tagline          String
+  problemStatement String   @default("")
+  description      String
+  category         String
+  techStack        String[]
+  liveUrl          String?
+  repoUrl          String?
+  backendRepoUrl   String?
+  imageUrl         String?
+  images           String[] @default([])
+  metricsBadge     String?
+  highlights       String[]
+  featured         Boolean  @default(false)
+  published        Boolean  @default(true)
+  order            Int      @default(0)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
 }
 
 model Experience {

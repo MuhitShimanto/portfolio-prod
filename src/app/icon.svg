@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <rect x="1" y="1" width="62" height="62" rx="14" fill="#0B0B0B" />
+  <rect
+    x="1.75"
+    y="1.75"
+    width="60.5"
+    height="60.5"
+    rx="13.25"
+    fill="none"
+    stroke="#F5F0E6"
+    stroke-opacity="0.16"
+    stroke-width="1.5"
+  />
+  <path
+    d="M11 48V16H18.5L27 32L35.5 16H43V48H36.5V28.5L29.2 42H24.8L17.5 28.5V48H11Z"
+    fill="#F5F0E6"
+  />
+  <rect x="46.5" y="40" width="8" height="8" rx="2" fill="#455CE9" />
+</svg>

@@ -140,33 +140,3 @@ export function PixelTerminal(props: SVGProps<SVGSVGElement>) {
     </svg>
   );
 }
-
-export function PixelCorners({
-  className = "",
-  tone = "dark",
-}: {
-  className?: string;
-  tone?: "dark" | "light";
-}) {
-  const color = tone === "light" ? "border-[#0B0B0B]/25" : "border-[#F5F0E6]/30";
-  return (
-    <>
-      <span
-        aria-hidden="true"
-        className={`pointer-events-none absolute top-0 left-0 h-2 w-2 border-t-2 border-l-2 ${color} ${className}`}
-      />
-      <span
-        aria-hidden="true"
-        className={`pointer-events-none absolute top-0 right-0 h-2 w-2 border-t-2 border-r-2 ${color} ${className}`}
-      />
-      <span
-        aria-hidden="true"
-        className={`pointer-events-none absolute bottom-0 left-0 h-2 w-2 border-b-2 border-l-2 ${color} ${className}`}
-      />
-      <span
-        aria-hidden="true"
-        className={`pointer-events-none absolute right-0 bottom-0 h-2 w-2 border-r-2 border-b-2 ${color} ${className}`}
-      />
-    </>
-  );
-}

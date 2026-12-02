@@ -2,11 +2,11 @@
 
 import { useEffect, useRef, type ReactNode } from "react";
 import { gsap } from "gsap";
-import { motion } from "motion/react";
 import {
   PixelArrowDown,
   PixelArrowRight,
   PixelArrowUpRight,
+  PixelMessage,
 } from "@/components/PixelIcons";
 
 export interface OsmoButtonProps {
@@ -19,7 +19,7 @@ export interface OsmoButtonProps {
   onClick?: () => void;
   variant?: "primary" | "outline" | "cream" | "success";
   size?: "sm" | "md" | "lg";
-  icon?: "right" | "down" | "upRight" | "none";
+  icon?: "right" | "down" | "upRight" | "message" | "none";
   startIcon?: ReactNode;
   className?: string;
 }
@@ -45,13 +45,6 @@ const SIZE_CONFIG = {
   },
 } as const;
 
-/**
- * Reusable pill CTA inspired by the swap-circle ArrowButton pattern:
- * - On idle, a pixelated arrow sits inside a circular badge on the left.
- * - On hover, the left circle collapses while a contrasting right circle
- *   expands simultaneously, gliding the center label smoothly.
- * - Animates label transitions cleanly on `children` changes without exit-blocking.
- */
 export function OsmoButton({
   children,
   href,
@@ -67,8 +60,9 @@ export function OsmoButton({
   className = "",
 }: OsmoButtonProps) {
   const containerRef = useRef<HTMLAnchorElement & HTMLButtonElement>(null);
+  const labelRef = useRef<HTMLSpanElement>(null);
   const tl = useRef<gsap.core.Timeline | null>(null);
-  const didMountRef = useRef(false);
+  const prevLabelRef = useRef(children);
 
   const cfg = SIZE_CONFIG[size];
   const hasArrow = icon !== "none";
@@ -76,7 +70,7 @@ export function OsmoButton({
 
   const pillSurfaceClass =
     variant === "outline"
-      ? "border border-[#F5F0E6]/20 bg-[#121212]/90 text-[#F5F0E6] group-hover:border-[#F5F0E6]/40 group-hover:bg-[#1B1B1B]"
+      ? "border border-[#F5F0E6]/20 bg-[#121212] text-[#F5F0E6] group-hover:border-[#F5F0E6]/40 group-hover:bg-[#1B1B1B]"
       : variant === "cream"
         ? "border border-[#0B0B0B]/12 bg-[#F5F0E6] text-[#0B0B0B] group-hover:border-[#455CE9]/45 group-hover:bg-[#FFFFFF]"
         : variant === "success"
@@ -89,19 +83,31 @@ export function OsmoButton({
       : "bg-[#455CE9] text-[#F5F0E6] shadow-sm";
 
   useEffect(() => {
-    didMountRef.current = true;
-  }, []);
+    if (prevLabelRef.current !== children && labelRef.current) {
+      gsap.fromTo(
+        labelRef.current,
+        { yPercent: 65, opacity: 0 },
+        { yPercent: 0, opacity: 1, duration: 0.24, ease: "power3.out", clearProps: "transform,opacity" }
+      );
+    }
+    prevLabelRef.current = children;
+  }, [children]);
 
   useEffect(() => {
     if (!containerRef.current) return;
 
     if (!hasArrow) {
       tl.current = null;
-      gsap.set(containerRef.current.querySelectorAll(".arrow-btn-left, .arrow-btn-right"), {
-        width: 0,
-        scale: 0,
-        opacity: 0,
-      });
+      gsap.set(
+        containerRef.current.querySelectorAll(
+          ".arrow-btn-left, .arrow-btn-right"
+        ),
+        {
+          width: 0,
+          scale: 0,
+          opacity: 0,
+        }
+      );
       return;
     }
 
@@ -160,21 +166,21 @@ export function OsmoButton({
     if (icon === "upRight") {
       return <PixelArrowUpRight className={`${cfg.iconClass} shrink-0`} />;
     }
+    if (icon === "message") {
+      return <PixelMessage className={`${cfg.iconClass} shrink-0`} />;
+    }
     return <PixelArrowRight className={`${cfg.iconClass} shrink-0`} />;
   };
 
   const animatedLabel = (
     <span className="relative inline-flex items-center overflow-hidden">
-      <motion.span
-        key={children}
-        initial={didMountRef.current ? { y: "65%", opacity: 0 } : false}
-        animate={{ y: "0%", opacity: 1 }}
-        transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
+      <span
+        ref={labelRef}
         className={`inline-flex items-center justify-center whitespace-nowrap ${cfg.gapClass}`}
       >
         {startIcon}
         <span>{children}</span>
-      </motion.span>
+      </span>
     </span>
   );
 

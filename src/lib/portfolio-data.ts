@@ -17,6 +17,8 @@ export interface PortfolioPayload {
     bio: string;
     location: string;
     email: string;
+    whatsappUrl: string | null;
+    messengerUrl: string | null;
     bookingUrl: string | null;
     githubUrl: string | null;
     linkedinUrl: string | null;
@@ -45,12 +47,15 @@ export interface PortfolioPayload {
     slug: string;
     title: string;
     tagline: string;
+    problemStatement: string;
     description: string;
     category: string;
     techStack: string[];
     liveUrl: string | null;
     repoUrl: string | null;
+    backendRepoUrl: string | null;
     imageUrl: string | null;
+    images: string[];
     metricsBadge: string | null;
     highlights: string[];
     featured: boolean;
@@ -99,13 +104,15 @@ const FALLBACK_PORTFOLIO: PortfolioPayload = {
     roleTitle: "Full-Stack Engineer",
     headline: "Building fast, tactile software for the modern web.",
     subheadline:
-      "Full-stack engineer crafting low-latency SaaS products, design systems, and crisp interactive interfaces with Next.js, TypeScript, and PostgreSQL.",
+      "Full-stack software engineer crafting low-latency SaaS platforms, intelligent LLM workflows, and crisp interactive interfaces with Next.js, TypeScript, Node.js, and PostgreSQL.",
     availabilityBadge: "Available for Q2/Q3 roles & select SaaS builds",
-    bio: "I specialize in bridging product design and systems engineering—shipping sub-second web applications, fluid motion choreography, and resilient APIs.",
+    bio: "I design and ship ==production-ready web products== and ==AI-powered features== end to end—combining ==fast Next.js interfaces== with ==resilient PostgreSQL backends==, auth, and payments.",
     location: "Remote · GMT+6",
     email: "hello@example.com",
+    whatsappUrl: null,
+    messengerUrl: null,
     bookingUrl: "https://cal.com",
-    githubUrl: "https://github.com",
+    githubUrl: "https://github.com/MuhitShimanto",
     linkedinUrl: "https://linkedin.com",
     twitterUrl: "https://x.com",
     resumeUrl: "#",
@@ -125,6 +132,7 @@ const FALLBACK_PORTFOLIO: PortfolioPayload = {
     showContact: true,
   },
   navItems: [
+    { id: "nav-0", label: "About", href: "#about", visible: true, isExternal: false, order: 0 },
     { id: "nav-1", label: "Projects", href: "#projects", visible: true, isExternal: false, order: 1 },
     { id: "nav-2", label: "Education", href: "#education", visible: true, isExternal: false, order: 2 },
     { id: "nav-3", label: "Stack", href: "#stack", visible: true, isExternal: false, order: 3 },
@@ -132,92 +140,96 @@ const FALLBACK_PORTFOLIO: PortfolioPayload = {
   ],
   projects: [
     {
-      id: "proj-1",
-      slug: "pulse-telemetry-saas",
-      title: "Pulse Telemetry",
-      tagline: "Real-time edge observability & latency analytics platform for distributed APIs.",
+      id: "proj-karigor",
+      slug: "karigor",
+      title: "Karigor",
+      tagline:
+        "On-demand home services marketplace connecting households with verified technicians, real-time slot scheduling, and Stripe payments.",
+      problemStatement:
+        "Finding reliable home service technicians (electricians, plumbers, AC repair) often relies on unverified word-of-mouth with opaque pricing, double-booked schedules, and cash-only disputes. Karigor replaces this with a verified multi-role marketplace featuring conflict-free slot booking, transparent service catalogs, and end-to-end online checkout.",
       description:
-        "Architected a multi-tenant SaaS observability dashboard capable of ingesting 50k+ events/sec with sub-100ms query latencies.",
-      category: "SaaS",
-      techStack: ["Next.js", "TypeScript", "PostgreSQL", "Prisma", "Tailwind CSS", "Motion"],
-      liveUrl: "https://example.com",
-      repoUrl: "https://github.com",
-      imageUrl:
-        "https://images.unsplash.com/photo-1771923082503-0a3381c46cef?auto=format&fit=crop&w=1200&q=80",
-      metricsBadge: "50k+ req/s",
+        "Built a full-stack on-demand services platform with a Next.js 16 (App Router) + React 19 frontend and a modular Express + Prisma + PostgreSQL REST API. Supports dedicated Customer, Technician, and Admin portals with real-time availability validation, Stripe Checkout payments, automated rating aggregation, and OpenAPI/Swagger documentation.",
+      category: "Full-Stack",
+      techStack: [
+        "Next.js 16",
+        "React 19",
+        "TypeScript",
+        "Tailwind CSS",
+        "shadcn/ui",
+        "TanStack Query",
+        "Zustand",
+        "Express.js",
+        "PostgreSQL",
+        "Prisma",
+        "Stripe",
+        "Zod",
+      ],
+      liveUrl: "https://karigor-frontend-theta.vercel.app/",
+      repoUrl: "https://github.com/MuhitShimanto/karigor-frontend",
+      backendRepoUrl: "https://github.com/MuhitShimanto/karigor-api",
+      imageUrl: "/images/projects/karigor/1.png",
+      images: [
+        "/images/projects/karigor/1.png",
+        "/images/projects/karigor/2.png",
+        "/images/projects/karigor/3.png",
+        "/images/projects/karigor/4.png",
+      ],
+      metricsBadge: "3-Role Marketplace · Stripe",
       highlights: [
-        "Reduced p95 dashboard query latency by 64% using indexed time-bucket rollups.",
-        "Built a keyboard-first Cmd+K command palette with instant fuzzy filtering.",
+        "3-Role RBAC Portals — Dedicated Customer, Verified Technician, and Admin dashboards with JWT auth, middleware route guards, and platform moderation (ban/unban, category & global order control).",
+        "Conflict-Free Slot Scheduling — Availability calendar with automated overlap and past-time validation, full booking lifecycle (Accept → In Progress → Complete), and flexible cancellation that auto-releases reserved slots.",
+        "Stripe Checkout & Refund Workflow — Secure Stripe payment sessions for accepted bookings with real-time payment status tracking and automated refund flagging on eligible cancellations.",
+        "Multi-Criteria Search & Verified Reviews — Filter services and technicians by category, location, price, and rating with pagination, plus real-time technician rating recalculation after completed jobs.",
       ],
       featured: true,
       published: true,
       order: 1,
     },
     {
-      id: "proj-2",
-      slug: "monolith-design-system",
-      title: "Monolith UI",
-      tagline: "Zero-runtime monochrome component primitives & motion token library.",
+      id: "proj-unimanage",
+      slug: "unimanage",
+      title: "UniManage",
+      tagline:
+        "Full-stack University Management System with transaction-safe course registration, CGPA transcripts, and tuition payments.",
+      problemStatement:
+        "Universities frequently struggle with fragmented spreadsheets, race-condition seat overbooking during enrollment rushes, and manual GPA and tuition tracking. UniManage unifies the entire academic lifecycle into a role-based ERP with atomic enrollment transactions, automated transcripts, and integrated online fee collection.",
       description:
-        "Designed and engineered a WCAG-AA accessible React component system with deterministic focus management and GPU-composited micro-interactions.",
-      category: "Frontend",
-      techStack: ["React 19", "TypeScript", "Tailwind CSS", "GSAP"],
-      liveUrl: "https://example.com",
-      repoUrl: "https://github.com",
-      imageUrl:
-        "https://images.unsplash.com/photo-1781914476939-91a41b914899?auto=format&fit=crop&w=1200&q=80",
-      metricsBadge: "4.2k+ stars",
+        "Engineered a production-grade academic ERP combining a Next.js + TanStack Query + Recharts frontend with an Express, TypeScript, Prisma, PostgreSQL (Neon), and Redis backend. Serves Students, Instructors, and Administrators with Google OAuth + JWT rotation, Cloudinary syllabus uploads, SSLCommerz tuition payments, soft deletes, and audit logging.",
+      category: "Full-Stack",
+      techStack: [
+        "Next.js",
+        "TypeScript",
+        "Tailwind CSS",
+        "TanStack Query",
+        "Recharts",
+        "Zustand",
+        "Express.js",
+        "PostgreSQL",
+        "Prisma",
+        "Redis",
+        "Cloudinary",
+        "SSLCommerz",
+      ],
+      liveUrl: "https://university-management-frontend-tawny.vercel.app/",
+      repoUrl: "https://github.com/MuhitShimanto/UniManage-frontend",
+      backendRepoUrl: "https://github.com/MuhitShimanto/UniManage",
+      imageUrl: "/images/projects/unimanage/1.png",
+      images: [
+        "/images/projects/unimanage/1.png",
+        "/images/projects/unimanage/2.png",
+        "/images/projects/unimanage/3.png",
+        "/images/projects/unimanage/4.png",
+      ],
+      metricsBadge: "Academic ERP · SSLCommerz",
       highlights: [
-        "Shipped 32 composable primitives under 14KB gzipped.",
-        "Adopted across 6 production SaaS applications.",
+        "Transaction-Safe Course Registration — Atomic Prisma $transaction checks for section seat capacity, course prerequisite validation, duplicate prevention, and semester credit caps to eliminate enrollment race conditions.",
+        "Complete Academic Lifecycle & CGPA Engine — Manages departments, programs, courses with Cloudinary PDF syllabi, bulk attendance tracking, grading, and automated credit-weighted GPA/CGPA transcript generation.",
+        "SSLCommerz Tuition Gateway & Finance Analytics — End-to-end online tuition checkout with session and IPN payment validation, paired with Recharts financial and enrollment dashboards for admins.",
+        "Production Backend Hardening — 3-role RBAC (Student, Instructor, Admin), Google OAuth + JWT access/refresh rotation, Redis caching with in-memory fallback, soft deletes, audit logs, and Swagger API docs.",
       ],
       featured: true,
       published: true,
       order: 2,
-    },
-    {
-      id: "proj-3",
-      slug: "relay-billing-engine",
-      title: "Relay Billing",
-      tagline: "Usage-based metering & Stripe webhook orchestration microservice.",
-      description:
-        "Built an idempotent usage-metering pipeline and customer billing portal handling tiered seats, metered API credits, and automated invoice reconciliation.",
-      category: "Full-Stack",
-      techStack: ["Next.js", "Node.js", "PostgreSQL", "Stripe", "Docker"],
-      liveUrl: "https://example.com",
-      repoUrl: "https://github.com",
-      imageUrl:
-        "https://images.unsplash.com/photo-1601751839329-dd71d6428a5d?auto=format&fit=crop&w=1200&q=80",
-      metricsBadge: "$1.4M+ ARR",
-      highlights: [
-        "Zero double-billing incidents across 1.2M+ processed webhook events.",
-        "Self-serve customer portal cut billing support tickets by 48%.",
-      ],
-      featured: false,
-      published: true,
-      order: 3,
-    },
-    {
-      id: "proj-4",
-      slug: "pxl-grid-cli",
-      title: "PXL Grid",
-      tagline: "Open-source retro pixel SVG icon & dot-matrix generator for web apps.",
-      description:
-        "A lightweight CLI and web studio for generating crisp, sub-kilobyte SVG pixel icons and procedural dot-matrix backgrounds for dark-mode interfaces.",
-      category: "Open Source",
-      techStack: ["TypeScript", "SVG", "Canvas API", "Vite"],
-      liveUrl: "https://example.com",
-      repoUrl: "https://github.com",
-      imageUrl:
-        "https://images.unsplash.com/photo-1555066931-4365d14bab8c?auto=format&fit=crop&w=1200&q=80",
-      metricsBadge: "1.8k+ npm/wk",
-      highlights: [
-        "Zero runtime dependencies with tree-shakeable React exports.",
-        "Interactive grid editor with instant JSX/SVG clipboard copy.",
-      ],
-      featured: false,
-      published: true,
-      order: 4,
     },
   ],
   experiences: [
@@ -317,27 +329,27 @@ const FALLBACK_PORTFOLIO: PortfolioPayload = {
     },
   ],
   skills: [
-    { id: "sk-1", name: "TypeScript", category: "Languages", iconKey: "code", imageUrl: "https://img.icons8.com/color/96/typescript.png", proficiency: "Core", order: 1 },
-    { id: "sk-2", name: "JavaScript", category: "Languages", iconKey: "code", imageUrl: "https://img.icons8.com/color/96/javascript--v1.png", proficiency: "Core", order: 2 },
-    { id: "sk-3", name: "Java", category: "Languages", iconKey: "code", imageUrl: "https://img.icons8.com/color/96/java-coffee-cup-logo--v1.png", proficiency: "Production", order: 3 },
-    { id: "sk-4", name: "Python", category: "Languages", iconKey: "terminal", imageUrl: "https://img.icons8.com/color/96/python--v1.png", proficiency: "Production", order: 4 },
-    { id: "sk-5", name: "Next.js", category: "Frontend", iconKey: "layers", imageUrl: "https://img.icons8.com/color/96/nextjs.png", proficiency: "Core", order: 5 },
-    { id: "sk-6", name: "React.js", category: "Frontend", iconKey: "atom", imageUrl: "https://img.icons8.com/color/96/react-native.png", proficiency: "Core", order: 6 },
-    { id: "sk-7", name: "Tailwind CSS", category: "Frontend", iconKey: "palette", imageUrl: "https://img.icons8.com/color/96/tailwindcss.png", proficiency: "Core", order: 7 },
-    { id: "sk-8", name: "HTML5 & CSS3", category: "Frontend", iconKey: "layers", imageUrl: "https://img.icons8.com/color/96/html-5--v1.png", proficiency: "Core", order: 8 },
-    { id: "sk-9", name: "DaisyUI", category: "Frontend", iconKey: "palette", imageUrl: "https://img.icons8.com/color/96/css3.png", proficiency: "Production", order: 9 },
-    { id: "sk-10", name: "Node.js", category: "Backend & Database", iconKey: "server", imageUrl: "https://img.icons8.com/color/96/nodejs.png", proficiency: "Core", order: 10 },
-    { id: "sk-11", name: "Express.js", category: "Backend & Database", iconKey: "server", imageUrl: "https://img.icons8.com/color/96/express-js.png", proficiency: "Core", order: 11 },
-    { id: "sk-12", name: "PostgreSQL", category: "Backend & Database", iconKey: "database", imageUrl: "https://img.icons8.com/color/96/postgreesql.png", proficiency: "Core", order: 12 },
-    { id: "sk-13", name: "MongoDB", category: "Backend & Database", iconKey: "database", imageUrl: "https://img.icons8.com/color/96/mongodb.png", proficiency: "Core", order: 13 },
-    { id: "sk-14", name: "MySQL", category: "Backend & Database", iconKey: "database", imageUrl: "https://img.icons8.com/color/96/mysql-logo.png", proficiency: "Production", order: 14 },
-    { id: "sk-15", name: "Prisma ORM", category: "Backend & Database", iconKey: "box", imageUrl: "https://img.icons8.com/color/96/prisma-orm.png", proficiency: "Core", order: 15 },
-    { id: "sk-16", name: "Git & GitHub", category: "Tools & Design", iconKey: "terminal", imageUrl: "https://img.icons8.com/color/96/git.png", proficiency: "Core", order: 16 },
-    { id: "sk-17", name: "Firebase", category: "Tools & Design", iconKey: "zap", imageUrl: "https://img.icons8.com/color/96/firebase.png", proficiency: "Production", order: 17 },
-    { id: "sk-18", name: "Postman", category: "Tools & Design", iconKey: "server", imageUrl: "https://img.icons8.com/external-tal-revivo-color-tal-revivo/96/external-postman-is-the-only-complete-api-development-environment-logo-color-tal-revivo.png", proficiency: "Production", order: 18 },
-    { id: "sk-19", name: "Vercel & Netlify", category: "Tools & Design", iconKey: "sparkles", imageUrl: "https://img.icons8.com/color/96/cloud.png", proficiency: "Production", order: 19 },
-    { id: "sk-20", name: "Figma", category: "Tools & Design", iconKey: "grid", imageUrl: "https://img.icons8.com/color/96/figma--v1.png", proficiency: "Production", order: 20 },
-    { id: "sk-21", name: "Illustrator & Photoshop", category: "Tools & Design", iconKey: "palette", imageUrl: "https://img.icons8.com/color/96/adobe-photoshop--v1.png", proficiency: "Tools", order: 21 },
+    { id: "sk-1", name: "TypeScript", category: "Languages", iconKey: "code", imageUrl: null, proficiency: "Core", order: 1 },
+    { id: "sk-2", name: "JavaScript", category: "Languages", iconKey: "code", imageUrl: null, proficiency: "Core", order: 2 },
+    { id: "sk-3", name: "Java", category: "Languages", iconKey: "code", imageUrl: null, proficiency: "Production", order: 3 },
+    { id: "sk-4", name: "Python", category: "Languages", iconKey: "terminal", imageUrl: null, proficiency: "Production", order: 4 },
+    { id: "sk-5", name: "Next.js", category: "Frontend", iconKey: "layers", imageUrl: null, proficiency: "Core", order: 5 },
+    { id: "sk-6", name: "React.js", category: "Frontend", iconKey: "atom", imageUrl: null, proficiency: "Core", order: 6 },
+    { id: "sk-7", name: "Tailwind CSS", category: "Frontend", iconKey: "palette", imageUrl: null, proficiency: "Core", order: 7 },
+    { id: "sk-8", name: "HTML5 & CSS3", category: "Frontend", iconKey: "layers", imageUrl: null, proficiency: "Core", order: 8 },
+    { id: "sk-9", name: "DaisyUI", category: "Frontend", iconKey: "palette", imageUrl: null, proficiency: "Production", order: 9 },
+    { id: "sk-10", name: "Node.js", category: "Backend & Database", iconKey: "server", imageUrl: null, proficiency: "Core", order: 10 },
+    { id: "sk-11", name: "Express.js", category: "Backend & Database", iconKey: "server", imageUrl: null, proficiency: "Core", order: 11 },
+    { id: "sk-12", name: "PostgreSQL", category: "Backend & Database", iconKey: "database", imageUrl: null, proficiency: "Core", order: 12 },
+    { id: "sk-13", name: "MongoDB", category: "Backend & Database", iconKey: "database", imageUrl: null, proficiency: "Core", order: 13 },
+    { id: "sk-14", name: "MySQL", category: "Backend & Database", iconKey: "database", imageUrl: null, proficiency: "Production", order: 14 },
+    { id: "sk-15", name: "Prisma ORM", category: "Backend & Database", iconKey: "box", imageUrl: null, proficiency: "Core", order: 15 },
+    { id: "sk-16", name: "Git & GitHub", category: "Tools & Design", iconKey: "terminal", imageUrl: null, proficiency: "Core", order: 16 },
+    { id: "sk-17", name: "Firebase", category: "Tools & Design", iconKey: "zap", imageUrl: null, proficiency: "Production", order: 17 },
+    { id: "sk-18", name: "Postman", category: "Tools & Design", iconKey: "server", imageUrl: null, proficiency: "Production", order: 18 },
+    { id: "sk-19", name: "Vercel & Netlify", category: "Tools & Design", iconKey: "sparkles", imageUrl: null, proficiency: "Production", order: 19 },
+    { id: "sk-20", name: "Figma", category: "Tools & Design", iconKey: "grid", imageUrl: null, proficiency: "Production", order: 20 },
+    { id: "sk-21", name: "Illustrator & Photoshop", category: "Tools & Design", iconKey: "palette", imageUrl: null, proficiency: "Tools", order: 21 },
   ],
 };
 
@@ -400,7 +412,10 @@ export async function getPortfolioData(): Promise<PortfolioPayload> {
       projects,
       experiences,
       education,
-      skills,
+      skills: skills.map((s) => ({
+        ...s,
+        imageUrl: s.imageUrl?.includes("img.icons8.com") ? null : s.imageUrl,
+      })),
     };
   } catch {
     return FALLBACK_PORTFOLIO;

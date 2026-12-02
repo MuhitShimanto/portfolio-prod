@@ -7,6 +7,8 @@ import type { PortfolioPayload } from "@/lib/portfolio-data";
 
 gsap.registerPlugin(ScrollTrigger);
 
+const PATH_SAMPLES = 200;
+
 function getLayoutRect(el: HTMLElement, root: HTMLElement) {
   let left = 0;
   let top = 0;
@@ -33,6 +35,11 @@ interface TimelineNode {
   connectorLen: number;
 }
 
+interface SamplePoint {
+  x: number;
+  y: number;
+}
+
 export function EducationSection({
   education,
 }: {
@@ -46,7 +53,13 @@ export function EducationSection({
   const nodeDotRefs = useRef<Array<SVGCircleElement | null>>([]);
   const pulseRingRefs = useRef<Array<SVGCircleElement | null>>([]);
   const cardBoxRefs = useRef<Array<HTMLDivElement | null>>([]);
+  const cardGlowRefs = useRef<Array<HTMLDivElement | null>>([]);
+
   const activeIndexRef = useRef<number>(-1);
+  const lastWidthRef = useRef<number>(0);
+  const totalLengthRef = useRef<number>(0);
+  const samplesRef = useRef<SamplePoint[]>([]);
+  const nodesRef = useRef<TimelineNode[]>([]);
 
   const [svgMetrics, setSvgMetrics] = useState<{
     width: number;
@@ -55,17 +68,23 @@ export function EducationSection({
     nodes: TimelineNode[];
   }>({ width: 0, height: 0, d: "", nodes: [] });
 
-  const measurePath = useCallback(() => {
+  const measurePath = useCallback((force = false) => {
     const container = timelineRef.current;
     if (!container) return;
+
+    const width = Math.ceil(container.offsetWidth);
+    // Skip mobile URL-bar-triggered height-only jank when width has not changed
+    if (!force && lastWidthRef.current > 0 && Math.abs(width - lastWidthRef.current) < 2) {
+      return;
+    }
 
     const cards = Array.from(
       container.querySelectorAll<HTMLElement>(".edu-card-box")
     );
     if (cards.length === 0) return;
 
+    lastWidthRef.current = width;
     const isDesktop = window.innerWidth >= 768;
-    const width = Math.ceil(container.offsetWidth);
     const height = Math.ceil(container.offsetHeight);
     const centerX = width / 2;
     const waveOffset = isDesktop ? 22 : 0;
@@ -91,157 +110,194 @@ export function EducationSection({
       d += ` C ${p0.x} ${midY}, ${p1.x} ${midY}, ${p1.x} ${p1.y}`;
     }
 
+    nodesRef.current = nodes;
     setSvgMetrics({ width, height, d, nodes });
   }, []);
 
+  // Debounced ResizeObserver only (no duplicate window resize listener)
   useEffect(() => {
-    measurePath();
+    measurePath(true);
     const container = timelineRef.current;
     if (!container) return;
 
+    let timer: ReturnType<typeof setTimeout> | null = null;
     const ro = new ResizeObserver(() => {
-      measurePath();
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(() => {
+        measurePath(false);
+        ScrollTrigger.refresh();
+      }, 160);
     });
     ro.observe(container);
-    window.addEventListener("resize", measurePath);
 
     return () => {
+      if (timer) clearTimeout(timer);
       ro.disconnect();
-      window.removeEventListener("resize", measurePath);
     };
   }, [measurePath, education.length]);
 
-  const snapToNearestCard = useCallback(
-    (ballY: number, immediate = false) => {
-      const nodes = svgMetrics.nodes;
-      if (nodes.length === 0) return;
+  const snapToNearestCard = useCallback((ballY: number, immediate = false) => {
+    const nodes = nodesRef.current;
+    if (nodes.length === 0) return;
 
-      let nearestIdx = 0;
-      let minDist = Infinity;
-      for (let i = 0; i < nodes.length; i++) {
-        const d = Math.abs(ballY - nodes[i].y);
-        if (d < minDist) {
-          minDist = d;
-          nearestIdx = i;
-        }
+    let nearestIdx = 0;
+    let minDist = Infinity;
+    for (let i = 0; i < nodes.length; i++) {
+      const d = Math.abs(ballY - nodes[i].y);
+      if (d < minDist) {
+        minDist = d;
+        nearestIdx = i;
       }
-
-      if (!immediate && nearestIdx === activeIndexRef.current) return;
-      activeIndexRef.current = nearestIdx;
-
-      nodes.forEach((node, i) => {
-        const isActive = i === nearestIdx;
-        const conn = connectorRefs.current[i];
-        const dot = nodeDotRefs.current[i];
-        const pulse = pulseRingRefs.current[i];
-        const cardBox = cardBoxRefs.current[i];
-        const len = node.connectorLen;
-
-        if (conn) {
-          conn.style.strokeDasharray = `${len}`;
-          if (immediate) {
-            conn.style.strokeDashoffset = isActive ? "0" : `${len}`;
-            conn.style.opacity = isActive ? "1" : "0.15";
-          } else {
-            gsap.to(conn, {
-              strokeDashoffset: isActive ? 0 : len,
-              opacity: isActive ? 1 : 0.15,
-              duration: isActive ? 0.32 : 0.2,
-              ease: isActive ? "power3.out" : "power2.in",
-              overwrite: "auto",
-            });
-          }
-        }
-
-        if (dot) {
-          if (immediate) {
-            dot.setAttribute("r", isActive ? "6.5" : "4");
-            dot.setAttribute("fill", isActive ? "#455CE9" : "#EFE9DC");
-            dot.setAttribute(
-              "stroke",
-              isActive ? "#455CE9" : "rgba(11, 11, 11, 0.25)"
-            );
-          } else {
-            gsap.to(dot, {
-              attr: { r: isActive ? 6.5 : 4 },
-              fill: isActive ? "#455CE9" : "#EFE9DC",
-              stroke: isActive ? "#455CE9" : "rgba(11, 11, 11, 0.25)",
-              duration: 0.26,
-              ease: isActive ? "back.out(2)" : "power2.out",
-              overwrite: "auto",
-            });
-          }
-        }
-
-        if (pulse && isActive && !immediate) {
-          gsap.fromTo(
-            pulse,
-            { attr: { r: 4 }, opacity: 0.85 },
-            {
-              attr: { r: 14 },
-              opacity: 0,
-              duration: 0.55,
-              ease: "power2.out",
-              overwrite: "auto",
-            }
-          );
-        } else if (pulse && !isActive) {
-          gsap.set(pulse, { opacity: 0 });
-        }
-
-        if (cardBox) {
-          const targetVars = {
-            opacity: isActive ? 1 : 0.56,
-            y: isActive ? -4 : 0,
-            scale: isActive ? 1.015 : 1,
-            borderColor: isActive
-              ? "rgba(69, 92, 233, 0.55)"
-              : "rgba(11, 11, 11, 0.12)",
-            boxShadow: isActive
-              ? "0 14px 32px -14px rgba(69, 92, 233, 0.28)"
-              : "none",
-          };
-          if (immediate) {
-            gsap.set(cardBox, targetVars);
-          } else {
-            gsap.to(cardBox, {
-              ...targetVars,
-              duration: isActive ? 0.35 : 0.25,
-              ease: isActive ? "back.out(1.6)" : "power2.out",
-              overwrite: "auto",
-            });
-          }
-        }
-      });
-    },
-    [svgMetrics.nodes]
-  );
-
-  useEffect(() => {
-    if (!sectionRef.current || !timelineRef.current) return;
-
-    activeIndexRef.current = -1;
-    const pathEl = progressPathRef.current;
-    const ballEl = ballRef.current;
-    const firstNode = svgMetrics.nodes[0];
-
-    if (ballEl && firstNode) {
-      ballEl.setAttribute("transform", `translate(${firstNode.x}, ${firstNode.y})`);
-      snapToNearestCard(firstNode.y, true);
     }
 
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      if (pathEl) {
-        pathEl.style.strokeDasharray = "none";
-        pathEl.style.strokeDashoffset = "0";
+    if (!immediate && nearestIdx === activeIndexRef.current) return;
+    activeIndexRef.current = nearestIdx;
+
+    nodes.forEach((node, i) => {
+      const isActive = i === nearestIdx;
+      const conn = connectorRefs.current[i];
+      const dot = nodeDotRefs.current[i];
+      const pulse = pulseRingRefs.current[i];
+      const cardBox = cardBoxRefs.current[i];
+      const cardGlow = cardGlowRefs.current[i];
+      const len = node.connectorLen;
+
+      if (conn) {
+        conn.style.strokeDasharray = `${len}`;
+        if (immediate) {
+          conn.style.strokeDashoffset = isActive ? "0" : `${len}`;
+          conn.style.opacity = isActive ? "1" : "0.15";
+        } else {
+          gsap.to(conn, {
+            strokeDashoffset: isActive ? 0 : len,
+            opacity: isActive ? 1 : 0.15,
+            duration: isActive ? 0.32 : 0.2,
+            ease: isActive ? "power3.out" : "power2.in",
+            overwrite: "auto",
+          });
+        }
       }
-      const lastNode = svgMetrics.nodes[svgMetrics.nodes.length - 1];
+
+      if (dot) {
+        if (immediate) {
+          dot.setAttribute("r", isActive ? "6.5" : "4");
+          dot.setAttribute("fill", isActive ? "#455CE9" : "#EFE9DC");
+          dot.setAttribute(
+            "stroke",
+            isActive ? "#455CE9" : "rgba(11, 11, 11, 0.25)"
+          );
+        } else {
+          gsap.to(dot, {
+            attr: { r: isActive ? 6.5 : 4 },
+            fill: isActive ? "#455CE9" : "#EFE9DC",
+            stroke: isActive ? "#455CE9" : "rgba(11, 11, 11, 0.25)",
+            duration: 0.26,
+            ease: isActive ? "back.out(2)" : "power2.out",
+            overwrite: "auto",
+          });
+        }
+      }
+
+      if (pulse && isActive && !immediate) {
+        gsap.fromTo(
+          pulse,
+          { attr: { r: 4 }, opacity: 0.85 },
+          {
+            attr: { r: 14 },
+            opacity: 0,
+            duration: 0.55,
+            ease: "power2.out",
+            overwrite: "auto",
+          }
+        );
+      } else if (pulse && !isActive) {
+        gsap.set(pulse, { opacity: 0 });
+      }
+
+      // Compositor-only animations: transform + opacity on card, opacity on pre-painted shadow/border overlay
+      if (cardBox) {
+        const targetVars = {
+          opacity: isActive ? 1 : 0.56,
+          y: isActive ? -4 : 0,
+          scale: isActive ? 1.015 : 1,
+        };
+        if (immediate) {
+          gsap.set(cardBox, targetVars);
+        } else {
+          gsap.to(cardBox, {
+            ...targetVars,
+            duration: isActive ? 0.35 : 0.25,
+            ease: isActive ? "back.out(1.6)" : "power2.out",
+            overwrite: "auto",
+          });
+        }
+      }
+
+      if (cardGlow) {
+        if (immediate) {
+          gsap.set(cardGlow, { opacity: isActive ? 1 : 0 });
+        } else {
+          gsap.to(cardGlow, {
+            opacity: isActive ? 1 : 0,
+            duration: isActive ? 0.35 : 0.25,
+            ease: "power2.out",
+            overwrite: "auto",
+          });
+        }
+      }
+    });
+  }, []);
+
+  // Precompute 200 path sample points whenever the SVG path string changes (no per-frame getPointAtLength)
+  useEffect(() => {
+    const pathEl = progressPathRef.current;
+    const ballEl = ballRef.current;
+    const nodes = svgMetrics.nodes;
+    if (!pathEl || !svgMetrics.d || nodes.length === 0) return;
+
+    const totalLength = pathEl.getTotalLength();
+    totalLengthRef.current = totalLength;
+
+    const samples: SamplePoint[] = new Array(PATH_SAMPLES);
+    for (let i = 0; i < PATH_SAMPLES; i++) {
+      const pt = pathEl.getPointAtLength(
+        (i / (PATH_SAMPLES - 1)) * totalLength
+      );
+      samples[i] = { x: pt.x, y: pt.y };
+    }
+    samplesRef.current = samples;
+
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      pathEl.style.strokeDasharray = "none";
+      pathEl.style.strokeDashoffset = "0";
+      const lastNode = nodes[nodes.length - 1];
       if (ballEl && lastNode) {
-        ballEl.setAttribute("transform", `translate(${lastNode.x}, ${lastNode.y})`);
+        ballEl.setAttribute(
+          "transform",
+          `translate(${lastNode.x}, ${lastNode.y})`
+        );
         snapToNearestCard(lastNode.y, true);
       }
       return;
     }
+
+    pathEl.style.strokeDasharray = `${totalLength}`;
+    pathEl.style.strokeDashoffset = `${totalLength}`;
+
+    const firstNode = nodes[0];
+    if (ballEl && firstNode) {
+      ballEl.setAttribute(
+        "transform",
+        `translate(${firstNode.x}, ${firstNode.y})`
+      );
+      snapToNearestCard(firstNode.y, true);
+    }
+  }, [svgMetrics.d, svgMetrics.nodes, snapToNearestCard]);
+
+  // Register ScrollTriggers once per education list (never torn down on resize)
+  useEffect(() => {
+    if (!sectionRef.current || !timelineRef.current) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
     const ctx = gsap.context(() => {
       gsap.from(".edu-header", {
@@ -250,7 +306,7 @@ export function EducationSection({
         duration: 0.6,
         stagger: 0.1,
         ease: "power3.out",
-        clearProps: "transform",
+        clearProps: "opacity,transform",
         scrollTrigger: {
           trigger: sectionRef.current,
           start: "top 82%",
@@ -258,34 +314,36 @@ export function EducationSection({
         },
       });
 
-      if (pathEl && svgMetrics.d) {
-        const totalLength = pathEl.getTotalLength();
-        if (totalLength > 0) {
-          pathEl.style.strokeDasharray = `${totalLength}`;
-          pathEl.style.strokeDashoffset = `${totalLength}`;
+      const proxy = { progress: 0 };
+      gsap.to(proxy, {
+        progress: 1,
+        ease: "none",
+        scrollTrigger: {
+          trigger: timelineRef.current,
+          start: "top 68%",
+          end: "bottom 68%",
+          scrub: 0.3,
+        },
+        onUpdate: () => {
+          const pathEl = progressPathRef.current;
+          const ballEl = ballRef.current;
+          const samples = samplesRef.current;
+          const totalLength = totalLengthRef.current;
+          if (!pathEl || samples.length === 0 || totalLength <= 0) return;
 
-          const proxy = { progress: 0 };
-          gsap.to(proxy, {
-            progress: 1,
-            ease: "none",
-            scrollTrigger: {
-              trigger: timelineRef.current,
-              start: "top 68%",
-              end: "bottom 68%",
-              scrub: 0.3,
-            },
-            onUpdate: () => {
-              const p = Math.max(0, Math.min(1, proxy.progress));
-              pathEl.style.strokeDashoffset = `${totalLength * (1 - p)}`;
-              const pt = pathEl.getPointAtLength(p * totalLength);
-              if (ballEl) {
-                ballEl.setAttribute("transform", `translate(${pt.x}, ${pt.y})`);
-              }
-              snapToNearestCard(pt.y);
-            },
-          });
-        }
-      }
+          const p = Math.max(0, Math.min(1, proxy.progress));
+          pathEl.style.strokeDashoffset = `${totalLength * (1 - p)}`;
+          const idx = Math.min(
+            samples.length - 1,
+            Math.round(p * (samples.length - 1))
+          );
+          const pt = samples[idx];
+          if (ballEl) {
+            ballEl.setAttribute("transform", `translate(${pt.x}, ${pt.y})`);
+          }
+          snapToNearestCard(pt.y);
+        },
+      });
 
       const rows = gsap.utils.toArray<HTMLElement>(".edu-row");
       rows.forEach((row) => {
@@ -299,7 +357,7 @@ export function EducationSection({
             opacity: 0,
             duration: 0.6,
             ease: "power3.out",
-            clearProps: "transform",
+            clearProps: "opacity,transform",
             scrollTrigger: {
               trigger: row,
               start: "top 84%",
@@ -311,7 +369,7 @@ export function EducationSection({
     }, sectionRef);
 
     return () => ctx.revert();
-  }, [svgMetrics.d, svgMetrics.nodes, education.length, snapToNearestCard]);
+  }, [education.length, snapToNearestCard]);
 
   return (
     <section
@@ -320,11 +378,11 @@ export function EducationSection({
       className="overflow-hidden border-b border-[#0B0B0B]/10 bg-[#EFE9DC] py-20 text-[#0B0B0B] sm:py-24"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-8">
-        <p className="edu-header font-mono text-xs tracking-widest text-[#5A564E] uppercase">
-          02 // Education
-        </p>
-        <h2 className="edu-header mt-2 text-3xl font-semibold tracking-tight text-[#0B0B0B] sm:text-4xl">
-          Academic Foundation
+        <h2
+          style={{ fontFamily: "var(--font-hero)" }}
+          className="edu-header text-4xl leading-[1.04] font-bold tracking-[-0.03em] text-[#0B0B0B] sm:text-5xl lg:text-6xl"
+        >
+          Academic Foundation<span className="text-[#455CE9]">.</span>
         </h2>
 
         <div ref={timelineRef} className="relative mt-14">
@@ -426,7 +484,7 @@ export function EducationSection({
                 <div
                   key={edu.id}
                   data-side={isLeft ? "left" : "right"}
-                  className="edu-row relative pl-10 md:grid md:grid-cols-2 md:items-start md:gap-20 lg:gap-28 md:pl-0"
+                  className="edu-row relative pl-10 md:grid md:grid-cols-2 md:items-start md:gap-20 md:pl-0 lg:gap-28"
                 >
                   {/* Education card (alternates left / right on md+) */}
                   <div
@@ -440,8 +498,17 @@ export function EducationSection({
                       ref={(el) => {
                         cardBoxRefs.current[index] = el;
                       }}
-                      className="edu-card-box rounded-xl border border-[#0B0B0B]/12 bg-[#FAF7F0] p-6 will-change-transform"
+                      className="edu-card-box relative rounded-xl border border-[#0B0B0B]/12 bg-[#FAF7F0] p-6"
                     >
+                      {/* Active accent border + shadow overlay (compositor-only opacity fade) */}
+                      <div
+                        ref={(el) => {
+                          cardGlowRefs.current[index] = el;
+                        }}
+                        aria-hidden="true"
+                        className="pointer-events-none absolute -inset-px rounded-xl border border-[#455CE9]/55 opacity-0 shadow-[0_14px_32px_-14px_rgba(69,92,233,0.28)]"
+                      />
+
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="inline-flex items-center gap-1.5 rounded-full border border-[#455CE9]/25 bg-[#EFE9DC]/65 px-2.5 py-0.5 font-mono text-[11px] font-medium text-[#455CE9]">
                           <span className="h-1.5 w-1.5 rounded-full bg-[#455CE9]" />

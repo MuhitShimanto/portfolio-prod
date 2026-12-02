@@ -550,6 +550,18 @@ export function AdminConsole({
               <Field label="Location" name="location" defaultValue={profile.location} />
               <Field label="Email" name="email" defaultValue={profile.email} />
               <Field
+                label="WhatsApp URL or Phone"
+                name="whatsappUrl"
+                defaultValue={profile.whatsappUrl ?? ""}
+                placeholder="https://wa.me/8801XXXXXXXXX or +8801XXXXXXXXX"
+              />
+              <Field
+                label="Messenger URL or Username"
+                name="messengerUrl"
+                defaultValue={profile.messengerUrl ?? ""}
+                placeholder="https://m.me/username or username"
+              />
+              <Field
                 label="Availability Badge"
                 name="availabilityBadge"
                 defaultValue={profile.availabilityBadge}
@@ -570,15 +582,25 @@ export function AdminConsole({
                 name="twitterUrl"
                 defaultValue={profile.twitterUrl ?? ""}
               />
+              <Field
+                label="Resume / CV URL"
+                name="resumeUrl"
+                defaultValue={profile.resumeUrl ?? ""}
+                placeholder="https://drive.google.com/... or /resume.pdf"
+              />
             </div>
 
             <Field label="Hero Headline" name="headline" defaultValue={profile.headline} />
             <TextAreaField
-              label="Hero Subheadline"
+              label="About Subheadline"
               name="subheadline"
               defaultValue={profile.subheadline}
             />
-            <TextAreaField label="Bio" name="bio" defaultValue={profile.bio} />
+            <TextAreaField
+              label="About Hook (Bio — wrap words in ==like this== to highlight)"
+              name="bio"
+              defaultValue={profile.bio}
+            />
             <TextAreaField
               label="Hero Metrics (JSON array of {label, value})"
               name="metrics"
@@ -763,6 +785,11 @@ export function AdminConsole({
               />
               <Field label="Tagline" name="tagline" defaultValue={editingProject?.tagline ?? ""} required />
               <TextAreaField
+                label="Problem It Solves"
+                name="problemStatement"
+                defaultValue={editingProject?.problemStatement ?? ""}
+              />
+              <TextAreaField
                 label="Description"
                 name="description"
                 defaultValue={editingProject?.description ?? ""}
@@ -778,9 +805,19 @@ export function AdminConsole({
                 }
               />
               <TextAreaField
-                label="Highlights (one per line)"
+                label="Highlights / Top Features (one per line)"
                 name="highlights"
                 defaultValue={editingProject ? editingProject.highlights.join("\n") : ""}
+              />
+              <Field
+                label="Primary Image URL / Path"
+                name="imageUrl"
+                defaultValue={editingProject?.imageUrl ?? ""}
+              />
+              <TextAreaField
+                label="Gallery Images (one path or URL per line)"
+                name="images"
+                defaultValue={editingProject ? editingProject.images.join("\n") : ""}
               />
               <Field
                 label="Metrics Badge (e.g. 12k+ MAU)"
@@ -788,7 +825,12 @@ export function AdminConsole({
                 defaultValue={editingProject?.metricsBadge ?? ""}
               />
               <Field label="Live URL" name="liveUrl" defaultValue={editingProject?.liveUrl ?? ""} />
-              <Field label="Repo URL" name="repoUrl" defaultValue={editingProject?.repoUrl ?? ""} />
+              <Field label="Frontend / Primary Repo URL" name="repoUrl" defaultValue={editingProject?.repoUrl ?? ""} />
+              <Field
+                label="Backend Repo URL"
+                name="backendRepoUrl"
+                defaultValue={editingProject?.backendRepoUrl ?? ""}
+              />
               <Field
                 label="Order"
                 name="order"

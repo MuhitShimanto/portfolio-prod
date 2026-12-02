@@ -1,10 +1,89 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { PixelArrowRight, PixelArrowUpRight, PixelCorners } from "@/components/PixelIcons";
-import { getProjectBySlug, getPublishedProjectSlugs } from "@/lib/portfolio-data";
+import { PixelArrowUpRight } from "@/components/PixelIcons";
+import { ProjectImageCarousel } from "@/components/ProjectImageCarousel";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import {
+  getProjectBySlug,
+  getPublishedProjectSlugs,
+} from "@/lib/portfolio-data";
+import { absoluteUrl, safeJsonLd, SITE_NAME } from "@/lib/site";
 
 export async function generateStaticParams() {
   return getPublishedProjectSlugs();
+}
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  const project = await getProjectBySlug(slug);
+
+  if (!project) {
+    return {
+      title: "Project Not Found",
+      robots: { index: false, follow: false },
+    };
+  }
+
+  const title = project.metricsBadge
+    ? `${project.title} — ${project.metricsBadge}`
+    : `${project.title} — ${project.category} Project`;
+  const description = project.tagline;
+  const primaryImage = project.images[0] ?? project.imageUrl;
+  const canonical = `/projects/${project.slug}`;
+
+  return {
+    title,
+    description,
+    alternates: {
+      canonical,
+    },
+    openGraph: {
+      type: "article",
+      url: canonical,
+      title: `${project.title} · ${SITE_NAME}`,
+      description,
+      ...(primaryImage
+        ? {
+            images: [
+              {
+                url: primaryImage,
+                alt: `${project.title} preview`,
+              },
+            ],
+          }
+        : {}),
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: `${project.title} · ${SITE_NAME}`,
+      description,
+      ...(primaryImage ? { images: [primaryImage] } : {}),
+    },
+  };
+}
+
+function parseHighlight(item: string): { title: string | null; body: string } {
+  const separator = " — ";
+  const idx = item.indexOf(separator);
+  if (idx === -1) {
+    return { title: null, body: item };
+  }
+  return {
+    title: item.slice(0, idx).trim(),
+    body: item.slice(idx + separator.length).trim(),
+  };
 }
 
 export default async function ProjectDetailPage({
@@ -19,8 +98,67 @@ export default async function ProjectDetailPage({
     notFound();
   }
 
+  const galleryImages =
+    project.images.length > 0
+      ? project.images
+      : project.imageUrl
+        ? [project.imageUrl]
+        : [];
+
+  const projectUrl = absoluteUrl(`/projects/${project.slug}`);
+  const primaryImage = galleryImages[0] ? absoluteUrl(galleryImages[0]) : undefined;
+
+  const jsonLd = [
+    {
+      "@context": "https://schema.org",
+      "@type": "SoftwareApplication",
+      name: project.title,
+      description: project.tagline,
+      url: project.liveUrl || projectUrl,
+      mainEntityOfPage: projectUrl,
+      applicationCategory: "WebApplication",
+      operatingSystem: "Web",
+      ...(primaryImage ? { image: primaryImage } : {}),
+      ...(project.repoUrl ? { codeRepository: project.repoUrl } : {}),
+      programmingLanguage: project.techStack,
+      author: {
+        "@type": "Person",
+        name: SITE_NAME,
+        url: absoluteUrl("/"),
+      },
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        {
+          "@type": "ListItem",
+          position: 1,
+          name: "Home",
+          item: absoluteUrl("/"),
+        },
+        {
+          "@type": "ListItem",
+          position: 2,
+          name: "Projects",
+          item: absoluteUrl("/#projects"),
+        },
+        {
+          "@type": "ListItem",
+          position: 3,
+          name: project.title,
+          item: projectUrl,
+        },
+      ],
+    },
+  ];
+
   return (
     <div className="min-h-screen bg-[#0B0B0B] text-[#F5F0E6]">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLd) }}
+      />
       <div className="mx-auto max-w-4xl px-4 py-14 sm:px-6 sm:py-20">
         <Link
           href="/#projects"
@@ -29,94 +167,170 @@ export default async function ProjectDetailPage({
           ← Back to Portfolio
         </Link>
 
-        <div className="mt-8 border-b border-[#F5F0E6]/10 pb-8">
-          <div className="flex flex-wrap items-center gap-3">
-            <span className="font-mono text-xs tracking-widest text-[#A3A098] uppercase">
+        {/* Header */}
+        <header className="mt-8 border-b border-[#F5F0E6]/10 pb-8">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <Badge
+              variant="outline"
+              className="rounded-md border-[#F5F0E6]/15 px-2.5 py-0.5 tracking-widest text-[#A3A098] uppercase"
+            >
               {project.category}
-            </span>
+            </Badge>
             {project.metricsBadge && (
-              <span className="border border-[#F5F0E6]/15 bg-[#121212] px-2.5 py-0.5 font-mono text-xs text-[#F5F0E6]">
+              <Badge
+                variant="secondary"
+                className="rounded-md border-[#F5F0E6]/15 bg-[#121212] px-2.5 py-0.5 text-[#F5F0E6]"
+              >
                 {project.metricsBadge}
-              </span>
+              </Badge>
             )}
           </div>
 
           <h1
             style={{ fontFamily: "var(--font-hero)" }}
-            className="mt-3 text-4xl font-semibold tracking-tight text-[#F5F0E6] sm:text-5xl"
+            className="mt-4 text-4xl font-semibold tracking-tight text-[#F5F0E6] sm:text-5xl"
           >
             {project.title}
           </h1>
-          <p className="mt-4 text-lg leading-relaxed text-[#A3A098]">{project.tagline}</p>
+          <p className="mt-4 text-lg leading-relaxed text-[#A3A098]">
+            {project.tagline}
+          </p>
 
           <div className="mt-6 flex flex-wrap gap-3">
             {project.liveUrl && (
-              <a
-                href={project.liveUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-md bg-[#455CE9] px-4 py-2 text-xs font-semibold text-[#F5F0E6] transition-colors hover:bg-[#354AD4]"
-              >
-                Visit Live Site
-                <PixelArrowUpRight className="h-3.5 w-3.5" />
-              </a>
+              <Button asChild size="sm" className="px-4 font-semibold">
+                <a href={project.liveUrl} target="_blank" rel="noreferrer">
+                  Live Website
+                  <PixelArrowUpRight className="h-3.5 w-3.5" />
+                </a>
+              </Button>
             )}
             {project.repoUrl && (
-              <a
-                href={project.repoUrl}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-md border border-[#F5F0E6]/15 bg-[#121212] px-4 py-2 font-mono text-xs text-[#F5F0E6] hover:border-[#F5F0E6]/35"
-              >
-                Source Repository
-                <PixelArrowUpRight className="h-3.5 w-3.5" />
-              </a>
+              <Button asChild variant="outline" size="sm" className="px-4 font-mono text-xs">
+                <a href={project.repoUrl} target="_blank" rel="noreferrer">
+                  Frontend Repo
+                  <PixelArrowUpRight className="h-3.5 w-3.5" />
+                </a>
+              </Button>
+            )}
+            {project.backendRepoUrl && (
+              <Button asChild variant="outline" size="sm" className="px-4 font-mono text-xs">
+                <a href={project.backendRepoUrl} target="_blank" rel="noreferrer">
+                  Backend Repo
+                  <PixelArrowUpRight className="h-3.5 w-3.5" />
+                </a>
+              </Button>
             )}
           </div>
-        </div>
+        </header>
 
-        <div className="mt-10 space-y-10">
-          <div>
-            <h2 className="font-mono text-xs tracking-widest text-[#A3A098] uppercase">
-              Overview
+        <div className="mt-10 space-y-12">
+          {/* The Problem It Solves */}
+          {project.problemStatement && (
+            <section>
+              <Card className="relative overflow-hidden rounded-2xl border border-[#F5F0E6]/10 bg-gradient-to-b from-[#171717] to-[#121212] py-6 shadow-[0_20px_50px_-24px_rgba(0,0,0,0.8)] ring-1 ring-inset ring-white/[0.06]">
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#455CE9]/70 to-transparent"
+                />
+                <CardHeader>
+                  <h2
+                    style={{ fontFamily: "var(--font-hero)" }}
+                    className="text-2xl font-bold tracking-[-0.025em] text-[#F5F0E6] sm:text-3xl"
+                  >
+                    The Problem It Solves<span className="text-[#455CE9]">.</span>
+                  </h2>
+                </CardHeader>
+                <CardContent>
+                  <p className="text-base leading-relaxed text-[#F5F0E6]/90">
+                    {project.problemStatement}
+                  </p>
+                </CardContent>
+              </Card>
+            </section>
+          )}
+
+          {/* Multi-Image Slider */}
+          {galleryImages.length > 0 && (
+            <section aria-label={`${project.title} product gallery`}>
+              <ProjectImageCarousel images={galleryImages} title={project.title} />
+            </section>
+          )}
+
+          {/* Top Key Features */}
+          {project.highlights.length > 0 && (
+            <section>
+              <h2
+                style={{ fontFamily: "var(--font-hero)" }}
+                className="text-2xl font-bold tracking-[-0.025em] text-[#F5F0E6] sm:text-3xl"
+              >
+                Top Key Features<span className="text-[#455CE9]">.</span>
+              </h2>
+              <div className="mt-5 grid gap-4 sm:grid-cols-2">
+                {project.highlights.map((item, idx) => {
+                  const { title, body } = parseHighlight(item);
+                  const featureNum = String(idx + 1).padStart(2, "0");
+
+                  return (
+                    <Card
+                      key={idx}
+                      className="gap-3 border-[#F5F0E6]/10 bg-[#121212] py-5 hover:border-[#F5F0E6]/22"
+                    >
+                      <CardHeader className="gap-1.5 px-5">
+                        <span className="font-mono text-[11px] font-semibold tracking-wider text-[#455CE9]">
+                          {featureNum}
+                        </span>
+                        {title && (
+                          <CardTitle className="text-base font-semibold text-[#F5F0E6]">
+                            {title}
+                          </CardTitle>
+                        )}
+                      </CardHeader>
+                      <CardContent className="px-5">
+                        <p className="text-sm leading-relaxed text-[#A3A098]">
+                          {body}
+                        </p>
+                      </CardContent>
+                    </Card>
+                  );
+                })}
+              </div>
+            </section>
+          )}
+
+          {/* Architecture & Overview */}
+          <section>
+            <h2
+              style={{ fontFamily: "var(--font-hero)" }}
+              className="text-2xl font-bold tracking-[-0.025em] text-[#F5F0E6] sm:text-3xl"
+            >
+              Architecture &amp; Overview<span className="text-[#455CE9]">.</span>
             </h2>
             <p className="mt-3 text-base leading-relaxed text-[#F5F0E6]/90">
               {project.description}
             </p>
-          </div>
+          </section>
 
-          {project.highlights.length > 0 && (
-            <div className="relative border border-[#F5F0E6]/10 bg-[#121212] p-6">
-              <PixelCorners />
-              <h2 className="font-mono text-xs tracking-widest text-[#A3A098] uppercase">
-                Engineering Highlights
-              </h2>
-              <ul className="mt-4 space-y-3">
-                {project.highlights.map((item, idx) => (
-                  <li key={idx} className="flex items-start gap-3 text-sm text-[#F5F0E6]/90">
-                    <PixelArrowRight className="mt-1 h-3 w-3 shrink-0 text-[#F5F0E6]" />
-                    <span>{item}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-
-          <div>
-            <h2 className="font-mono text-xs tracking-widest text-[#A3A098] uppercase">
-              Tech Stack
+          {/* Tech Stack */}
+          <section>
+            <h2
+              style={{ fontFamily: "var(--font-hero)" }}
+              className="text-2xl font-bold tracking-[-0.025em] text-[#F5F0E6] sm:text-3xl"
+            >
+              Tech Stack<span className="text-[#455CE9]">.</span>
             </h2>
-            <div className="mt-3 flex flex-wrap gap-2">
+            <div className="mt-4 flex flex-wrap gap-2">
               {project.techStack.map((tech) => (
-                <span
+                <Badge
                   key={tech}
-                  className="border border-[#F5F0E6]/10 bg-[#121212] px-3 py-1 font-mono text-xs text-[#F5F0E6]"
+                  variant="secondary"
+                  className="rounded-md border-[#F5F0E6]/12 bg-[#121212] px-3 py-1 font-mono text-xs text-[#F5F0E6]"
                 >
                   {tech}
-                </span>
+                </Badge>
               ))}
             </div>
-          </div>
+          </section>
         </div>
       </div>
     </div>

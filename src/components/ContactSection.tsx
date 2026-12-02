@@ -1,259 +1,213 @@
-"use client";
-
-import { useEffect, useRef, useState } from "react";
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { OsmoButton } from "@/components/OsmoButton";
-import { PixelArrowUpRight, PixelCheck, PixelCorners } from "@/components/PixelIcons";
+import { Calendar } from "lucide-react";
+import {
+  EmailLogo,
+  MessengerLogo,
+  WhatsAppLogo,
+} from "@/components/ContactBrandLogos";
+import { ContactFormLoader } from "@/components/ContactFormLoader";
+import { CopyEmailButton } from "@/components/CopyEmailButton";
+import { PixelArrowUpRight } from "@/components/PixelIcons";
+import { ScrollReveal } from "@/components/ScrollReveal";
+import {
+  normalizeMessengerUrl,
+  normalizeWhatsappUrl,
+} from "@/lib/contact-links";
 import type { PortfolioPayload } from "@/lib/portfolio-data";
 
-gsap.registerPlugin(ScrollTrigger);
-
-export function ContactSection({ profile }: { profile: PortfolioPayload["profile"] }) {
-  const sectionRef = useRef<HTMLElement>(null);
-  const resetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const loadedAtRef = useRef<number>(0);
-  const [status, setStatus] = useState<"idle" | "submitting" | "success" | "error">("idle");
-  const [errorMsg, setErrorMsg] = useState("");
-  const [form, setForm] = useState({
-    name: "",
-    email: "",
-    subject: "",
-    message: "",
-    website: "",
-  });
-
-  useEffect(() => {
-    loadedAtRef.current = Date.now();
-    return () => {
-      if (resetTimerRef.current) clearTimeout(resetTimerRef.current);
-    };
-  }, []);
-
-  useEffect(() => {
-    if (!sectionRef.current) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-
-    const ctx = gsap.context(() => {
-      gsap.from(".contact-reveal", {
-        y: 24,
-        opacity: 0,
-        duration: 0.65,
-        stagger: 0.1,
-        ease: "power3.out",
-        clearProps: "transform",
-        scrollTrigger: {
-          trigger: sectionRef.current,
-          start: "top 82%",
-          once: true,
-        },
-      });
-    }, sectionRef);
-
-    return () => ctx.revert();
-  }, []);
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (status === "submitting") return;
-    if (resetTimerRef.current) clearTimeout(resetTimerRef.current);
-
-    setStatus("submitting");
-    setErrorMsg("");
-    const startedAt = Date.now();
-
-    try {
-      const res = await fetch("/api/contact", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          ...form,
-          formLoadedAt: loadedAtRef.current,
-        }),
-      });
-      const data = await res.json();
-
-      const elapsed = Date.now() - startedAt;
-      if (elapsed < 600) {
-        await new Promise((resolve) => setTimeout(resolve, 600 - elapsed));
-      }
-
-      if (!res.ok) {
-        setStatus("error");
-        setErrorMsg(data.error || "Failed to send message.");
-        return;
-      }
-
-      setStatus("success");
-      setForm({ name: "", email: "", subject: "", message: "", website: "" });
-      loadedAtRef.current = Date.now();
-      resetTimerRef.current = setTimeout(() => {
-        setStatus("idle");
-      }, 3000);
-    } catch {
-      const elapsed = Date.now() - startedAt;
-      if (elapsed < 600) {
-        await new Promise((resolve) => setTimeout(resolve, 600 - elapsed));
-      }
-      setStatus("error");
-      setErrorMsg("Network error. Please try again.");
-    }
-  };
+export function ContactSection({
+  profile,
+}: {
+  profile: PortfolioPayload["profile"];
+}) {
+  const whatsappHref = normalizeWhatsappUrl(profile.whatsappUrl, profile.name);
+  const messengerHref = normalizeMessengerUrl(profile.messengerUrl);
 
   return (
     <section
-      ref={sectionRef}
       id="contact"
       className="bg-pixel-grid-light border-b border-[#0B0B0B]/12 bg-[#EFE9DC] py-24 text-[#0B0B0B] sm:py-28"
     >
-      <div className="mx-auto max-w-3xl px-4 sm:px-6">
-        <div className="contact-reveal text-center">
-          <p className="font-mono text-xs tracking-widest text-[#5A564E] uppercase">
-            04 // Start a Conversation
-          </p>
-          <h2 className="mt-2 text-3xl font-semibold tracking-tight text-[#0B0B0B] sm:text-4xl">
-            Let&apos;s build something fast.
-          </h2>
-          <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-[#4A4740]">
-            {profile.bio}
-          </p>
-        </div>
+      <ScrollReveal selector=".contact-reveal" stagger={0.06}>
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+          {/* Minimal Header */}
+          <div className="contact-reveal text-center">
+            <h2
+              style={{ fontFamily: "var(--font-hero)" }}
+              className="text-4xl leading-[1.04] font-bold tracking-[-0.03em] text-[#0B0B0B] sm:text-5xl lg:text-6xl"
+            >
+              Let&apos;s build something fast
+              <span className="text-[#455CE9]">.</span>
+            </h2>
+            <p className="mx-auto mt-3 max-w-lg text-sm leading-relaxed text-[#4A4740] sm:text-base">
+              Reach out directly on your preferred platform, or send a message
+              below.
+            </p>
+          </div>
 
-        {/* Centered Standalone SaaS Contact Card */}
-        <div className="contact-reveal relative mt-10 border border-[#0B0B0B]/15 bg-[#FAF7F0] p-6 shadow-xs sm:p-10">
-          <PixelCorners tone="light" />
+          {/* 2-Column Split with Explicit OR Divider */}
+          <div className="mt-12 grid gap-6 lg:grid-cols-[minmax(0,5fr)_auto_minmax(0,7fr)] lg:items-stretch lg:gap-8">
+            {/* Track 1 — Direct Apps Card */}
+            <div className="contact-reveal">
+              <div className="flex h-full flex-col overflow-hidden rounded-3xl border border-[#0B0B0B]/10 bg-[#FAF7F0] shadow-[0_20px_50px_-24px_rgba(11,11,11,0.14)] ring-1 ring-inset ring-white/80">
+                <div className="flex items-center justify-between border-b border-[#0B0B0B]/8 px-6 py-4 font-mono text-[11px] uppercase">
+                  <span className="font-medium tracking-widest text-[#4A4740]">
+                    Direct apps
+                  </span>
+                  <span className="text-[10px] tracking-wider text-[#6E6B64]">
+                    Opens directly
+                  </span>
+                </div>
 
-          <form onSubmit={handleSubmit} className="space-y-4">
-            {/* Honeypot field for bot defense */}
-            <input
-              type="text"
-              name="website"
-              tabIndex={-1}
-              autoComplete="off"
-              aria-hidden="true"
-              value={form.website}
-              onChange={(e) => setForm({ ...form, website: e.target.value })}
-              className="pointer-events-none absolute -left-[9999px] h-0 w-0 opacity-0"
-            />
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div>
-                <label className="mb-1.5 block font-mono text-[11px] text-[#5A564E] uppercase">
-                  Name
-                </label>
-                <input
-                  required
-                  value={form.name}
-                  onChange={(e) => setForm({ ...form, name: e.target.value })}
-                  placeholder="Alex Rivera"
-                  className="w-full border border-[#0B0B0B]/15 bg-[#F5F0E6] px-3.5 py-2.5 text-sm text-[#0B0B0B] placeholder:text-[#8C877D] focus:border-[#0B0B0B] focus:outline-none"
-                />
-              </div>
-              <div>
-                <label className="mb-1.5 block font-mono text-[11px] text-[#5A564E] uppercase">
-                  Email
-                </label>
-                <input
-                  required
-                  type="email"
-                  value={form.email}
-                  onChange={(e) => setForm({ ...form, email: e.target.value })}
-                  placeholder="alex@company.com"
-                  className="w-full border border-[#0B0B0B]/15 bg-[#F5F0E6] px-3.5 py-2.5 text-sm text-[#0B0B0B] placeholder:text-[#8C877D] focus:border-[#0B0B0B] focus:outline-none"
-                />
-              </div>
-            </div>
+                <div className="flex flex-1 flex-col divide-y divide-[#0B0B0B]/8">
+                  {/* WhatsApp */}
+                  <a
+                    href={whatsappHref}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="group flex flex-1 items-center justify-between gap-4 px-6 py-4.5 transition-colors duration-200 hover:bg-white/75"
+                  >
+                    <div className="flex min-w-0 items-center gap-3.5">
+                      <WhatsAppLogo className="h-10 w-10 shrink-0 transition-transform duration-200 group-hover:scale-105" />
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-baseline gap-x-2">
+                          <p className="font-hero text-base font-bold text-[#0B0B0B]">
+                            WhatsApp
+                          </p>
+                          <span className="font-mono text-[11px] text-[#6E6B64]">
+                            · ~20m
+                          </span>
+                        </div>
+                        <p className="text-xs text-[#5A564E]">Opens WhatsApp</p>
+                      </div>
+                    </div>
+                    <PixelArrowUpRight className="h-3.5 w-3.5 shrink-0 text-[#5A564E] transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#0B0B0B]" />
+                  </a>
 
-            <div>
-              <label className="mb-1.5 block font-mono text-[11px] text-[#5A564E] uppercase">
-                Subject
-              </label>
-              <input
-                required
-                value={form.subject}
-                onChange={(e) => setForm({ ...form, subject: e.target.value })}
-                placeholder="SaaS build / Senior Frontend role"
-                className="w-full border border-[#0B0B0B]/15 bg-[#F5F0E6] px-3.5 py-2.5 text-sm text-[#0B0B0B] placeholder:text-[#8C877D] focus:border-[#0B0B0B] focus:outline-none"
-              />
-            </div>
+                  {/* Messenger */}
+                  <a
+                    href={messengerHref}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="group flex flex-1 items-center justify-between gap-4 px-6 py-4.5 transition-colors duration-200 hover:bg-white/75"
+                  >
+                    <div className="flex min-w-0 items-center gap-3.5">
+                      <MessengerLogo className="h-10 w-10 shrink-0 transition-transform duration-200 group-hover:scale-105" />
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-baseline gap-x-2">
+                          <p className="font-hero text-base font-bold text-[#0B0B0B]">
+                            Messenger
+                          </p>
+                          <span className="font-mono text-[11px] text-[#6E6B64]">
+                            · ~20m
+                          </span>
+                        </div>
+                        <p className="text-xs text-[#5A564E]">
+                          Opens Messenger
+                        </p>
+                      </div>
+                    </div>
+                    <PixelArrowUpRight className="h-3.5 w-3.5 shrink-0 text-[#5A564E] transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#0B0B0B]" />
+                  </a>
 
-            <div>
-              <label className="mb-1.5 block font-mono text-[11px] text-[#5A564E] uppercase">
-                Message
-              </label>
-              <textarea
-                required
-                rows={4}
-                value={form.message}
-                onChange={(e) => setForm({ ...form, message: e.target.value })}
-                placeholder="Tell me about your timeline, stack, and goals..."
-                className="w-full border border-[#0B0B0B]/15 bg-[#F5F0E6] px-3.5 py-2.5 text-sm text-[#0B0B0B] placeholder:text-[#8C877D] focus:border-[#0B0B0B] focus:outline-none"
-              />
-            </div>
+                  {/* Email */}
+                  <div className="flex flex-1 items-center justify-between gap-3 px-6 py-4.5 transition-colors duration-200 hover:bg-white/75">
+                    <div className="flex min-w-0 items-center gap-3.5">
+                      <EmailLogo className="h-10 w-10 shrink-0" />
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-baseline gap-x-2">
+                          <p className="font-hero text-base font-bold text-[#0B0B0B]">
+                            Email
+                          </p>
+                          <span className="font-mono text-[11px] text-[#6E6B64]">
+                            · ~12h
+                          </span>
+                        </div>
+                        <a
+                          href={`mailto:${profile.email}`}
+                          className="block truncate font-mono text-xs text-[#5A564E] underline-offset-2 hover:text-[#0B0B0B] hover:underline"
+                        >
+                          {profile.email}
+                        </a>
+                      </div>
+                    </div>
 
-            {status === "error" && (
-              <p className="font-mono text-xs text-red-700">{errorMsg}</p>
-            )}
-            {status === "success" && (
-              <p className="font-mono text-xs font-medium text-[#0B0B0B]">
-                Message received — I&apos;ll get back to you shortly.
-              </p>
-            )}
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      <CopyEmailButton email={profile.email} />
 
-            <div className="flex flex-wrap items-center justify-between gap-6 pt-4">
-              <OsmoButton
-                type="submit"
-                disabled={status === "submitting"}
-                variant={status === "success" ? "success" : "primary"}
-                icon={status === "submitting" || status === "success" ? "none" : "right"}
-                startIcon={
-                  status === "submitting" ? (
-                    <svg
-                      className="h-3.5 w-3.5 animate-spin"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      aria-hidden="true"
+                      <a
+                        href={`mailto:${profile.email}`}
+                        aria-label="Open mail client"
+                        className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-[#0B0B0B]/12 bg-[#0B0B0B] text-[#F5F0E6] transition-colors hover:bg-[#455CE9]"
+                      >
+                        <PixelArrowUpRight className="h-3 w-3" />
+                      </a>
+                    </div>
+                  </div>
+
+                  {/* Schedule a 20m intro */}
+                  {profile.showBookingCta && profile.bookingUrl && (
+                    <a
+                      href={profile.bookingUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="group flex flex-1 items-center justify-between gap-4 px-6 py-4.5 transition-colors duration-200 hover:bg-white/75"
                     >
-                      <circle
-                        className="opacity-25"
-                        cx="12"
-                        cy="12"
-                        r="10"
-                        stroke="currentColor"
-                        strokeWidth="3"
-                      />
-                      <path
-                        className="opacity-90"
-                        fill="currentColor"
-                        d="M4 12a8 8 0 018-8v3a5 5 0 00-5 5H4z"
-                      />
-                    </svg>
-                  ) : status === "success" ? (
-                    <PixelCheck className="h-4 w-4 shrink-0" />
-                  ) : undefined
-                }
-              >
-                {status === "submitting"
-                  ? "Sending..."
-                  : status === "success"
-                    ? "Message Sent"
-                    : "Send Message"}
-              </OsmoButton>
-
-              {profile.showBookingCta && profile.bookingUrl && (
-                <a
-                  href={profile.bookingUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1.5 font-mono text-xs text-[#4A4740] underline-offset-4 hover:text-[#0B0B0B] hover:underline"
-                >
-                  Or schedule a 20m intro
-                  <PixelArrowUpRight className="h-3 w-3" />
-                </a>
-              )}
+                      <div className="flex min-w-0 items-center gap-3.5">
+                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#0B0B0B]/12 bg-[#F5F0E6] text-[#455CE9] transition-transform duration-200 group-hover:scale-105">
+                          <Calendar className="h-4 w-4" aria-hidden="true" />
+                        </span>
+                        <div className="min-w-0">
+                          <p className="font-hero text-base font-bold text-[#0B0B0B]">
+                            Schedule a 20m intro
+                          </p>
+                          <p className="text-xs text-[#5A564E]">
+                            Book on calendar
+                          </p>
+                        </div>
+                      </div>
+                      <PixelArrowUpRight className="h-3.5 w-3.5 shrink-0 text-[#5A564E] transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#0B0B0B]" />
+                    </a>
+                  )}
+                </div>
+              </div>
             </div>
-          </form>
+
+            {/* Track 2 — Responsive OR Separator */}
+            <div aria-hidden="true" className="flex items-center justify-center">
+              <div className="flex w-full items-center gap-4 py-1 lg:hidden">
+                <span className="h-px flex-1 bg-[#0B0B0B]/12" />
+                <span className="font-mono text-[11px] font-medium tracking-widest text-[#6E6B64] uppercase">
+                  or
+                </span>
+                <span className="h-px flex-1 bg-[#0B0B0B]/12" />
+              </div>
+              <div className="hidden h-full lg:flex lg:flex-col lg:items-center lg:justify-center lg:gap-3 lg:py-4">
+                <span className="w-px flex-1 bg-[#0B0B0B]/12" />
+                <span className="font-mono text-[11px] font-medium tracking-widest text-[#6E6B64] uppercase">
+                  or
+                </span>
+                <span className="w-px flex-1 bg-[#0B0B0B]/12" />
+              </div>
+            </div>
+
+            {/* Track 3 — Contact Form Card */}
+            <div className="contact-reveal">
+              <div className="relative flex h-full flex-col overflow-hidden rounded-3xl border border-[#0B0B0B]/10 bg-[#FAF7F0] shadow-[0_20px_50px_-24px_rgba(11,11,11,0.14)] ring-1 ring-inset ring-white/80">
+                <div className="flex items-center justify-between border-b border-[#0B0B0B]/8 px-6 py-4 font-mono text-[11px] uppercase sm:px-8">
+                  <span className="font-medium tracking-widest text-[#4A4740]">
+                    Contact form
+                  </span>
+                  <span className="text-[10px] tracking-wider text-[#6E6B64]">
+                    ~24h reply
+                  </span>
+                </div>
+
+                <ContactFormLoader />
+              </div>
+            </div>
+          </div>
         </div>
-      </div>
+      </ScrollReveal>
     </section>
   );
 }

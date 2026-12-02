@@ -1,5 +1,5 @@
-import Link from "next/link";
 import { PixelArrowUpRight, PixelTerminal } from "@/components/PixelIcons";
+import { normalizeMessengerUrl, normalizeWhatsappUrl } from "@/lib/contact-links";
 import type { PortfolioPayload } from "@/lib/portfolio-data";
 
 interface FooterProps {
@@ -97,6 +97,30 @@ export function Footer({ profile, navItems }: FooterProps) {
                   </a>
                 </li>
               )}
+              {profile.whatsappUrl && (
+                <li>
+                  <a
+                    href={normalizeWhatsappUrl(profile.whatsappUrl, profile.name)}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 text-[#4A4740] hover:text-[#0B0B0B]"
+                  >
+                    WhatsApp <PixelArrowUpRight className="h-3 w-3" />
+                  </a>
+                </li>
+              )}
+              {profile.messengerUrl && (
+                <li>
+                  <a
+                    href={normalizeMessengerUrl(profile.messengerUrl)}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 text-[#4A4740] hover:text-[#0B0B0B]"
+                  >
+                    Messenger <PixelArrowUpRight className="h-3 w-3" />
+                  </a>
+                </li>
+              )}
               {profile.showBookingCta && profile.bookingUrl && (
                 <li>
                   <a
@@ -116,7 +140,7 @@ export function Footer({ profile, navItems }: FooterProps) {
         {/* Bottom Copyright Strip */}
         <div className="mt-12 flex flex-col items-center justify-between gap-4 border-t border-[#0B0B0B]/10 pt-6 font-mono text-xs text-[#5A564E] sm:flex-row">
           <span>
-            © 2026 {profile.name}. Crafted with Next.js, Motion, GSAP &amp; PostgreSQL.
+            © 2026 {profile.name}. Crafted with Next.js, GSAP &amp; PostgreSQL.
           </span>
           <span>{profile.location}</span>
         </div>

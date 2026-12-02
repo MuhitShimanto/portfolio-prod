@@ -65,10 +65,13 @@ export async function updateProfileAction(formData: FormData) {
       bio: String(formData.get("bio") ?? "").trim(),
       location: String(formData.get("location") ?? "").trim(),
       email: String(formData.get("email") ?? "").trim(),
+      whatsappUrl: String(formData.get("whatsappUrl") ?? "").trim() || null,
+      messengerUrl: String(formData.get("messengerUrl") ?? "").trim() || null,
       bookingUrl: String(formData.get("bookingUrl") ?? "").trim() || null,
       githubUrl: String(formData.get("githubUrl") ?? "").trim() || null,
       linkedinUrl: String(formData.get("linkedinUrl") ?? "").trim() || null,
       twitterUrl: String(formData.get("twitterUrl") ?? "").trim() || null,
+      resumeUrl: String(formData.get("resumeUrl") ?? "").trim() || null,
       metrics: Array.isArray(parsedMetrics) ? parsedMetrics : [],
     },
   });
@@ -118,9 +121,7 @@ export async function deleteNavItemAction(id: string) {
   refreshPublicCache();
 }
 
-export async function createProjectAction(formData: FormData) {
-  await requireAdmin();
-
+function parseProjectFormData(formData: FormData) {
   const title = String(formData.get("title") ?? "").trim();
   const rawSlug = String(formData.get("slug") ?? "").trim();
   const slug =
@@ -140,22 +141,40 @@ export async function createProjectAction(formData: FormData) {
     .map((s) => s.trim())
     .filter(Boolean);
 
+  const images = String(formData.get("images") ?? "")
+    .split("\n")
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+  const rawImageUrl = String(formData.get("imageUrl") ?? "").trim();
+  const imageUrl = rawImageUrl || images[0] || null;
+
+  return {
+    title,
+    slug,
+    tagline: String(formData.get("tagline") ?? "").trim(),
+    problemStatement: String(formData.get("problemStatement") ?? "").trim(),
+    description: String(formData.get("description") ?? "").trim(),
+    category: String(formData.get("category") ?? "Full-Stack").trim(),
+    metricsBadge: String(formData.get("metricsBadge") ?? "").trim() || null,
+    liveUrl: String(formData.get("liveUrl") ?? "").trim() || null,
+    repoUrl: String(formData.get("repoUrl") ?? "").trim() || null,
+    backendRepoUrl: String(formData.get("backendRepoUrl") ?? "").trim() || null,
+    imageUrl,
+    images,
+    techStack,
+    highlights,
+    featured: formData.get("featured") === "on",
+    published: formData.get("published") === "on",
+    order: Number(formData.get("order") ?? 0) || 0,
+  };
+}
+
+export async function createProjectAction(formData: FormData) {
+  await requireAdmin();
+
   await prisma.project.create({
-    data: {
-      title,
-      slug,
-      tagline: String(formData.get("tagline") ?? "").trim(),
-      description: String(formData.get("description") ?? "").trim(),
-      category: String(formData.get("category") ?? "SaaS").trim(),
-      metricsBadge: String(formData.get("metricsBadge") ?? "").trim() || null,
-      liveUrl: String(formData.get("liveUrl") ?? "").trim() || null,
-      repoUrl: String(formData.get("repoUrl") ?? "").trim() || null,
-      techStack,
-      highlights,
-      featured: formData.get("featured") === "on",
-      published: formData.get("published") === "on",
-      order: Number(formData.get("order") ?? 0) || 0,
-    },
+    data: parseProjectFormData(formData),
   });
 
   refreshPublicCache();
@@ -174,42 +193,9 @@ export async function toggleProjectFlagAction(
 export async function updateProjectAction(id: string, formData: FormData) {
   await requireAdmin();
 
-  const title = String(formData.get("title") ?? "").trim();
-  const rawSlug = String(formData.get("slug") ?? "").trim();
-  const slug =
-    rawSlug ||
-    title
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/(^-|-$)/g, "");
-
-  const techStack = String(formData.get("techStack") ?? "")
-    .split(",")
-    .map((s) => s.trim())
-    .filter(Boolean);
-
-  const highlights = String(formData.get("highlights") ?? "")
-    .split("\n")
-    .map((s) => s.trim())
-    .filter(Boolean);
-
   await prisma.project.update({
     where: { id },
-    data: {
-      title,
-      slug,
-      tagline: String(formData.get("tagline") ?? "").trim(),
-      description: String(formData.get("description") ?? "").trim(),
-      category: String(formData.get("category") ?? "SaaS").trim(),
-      metricsBadge: String(formData.get("metricsBadge") ?? "").trim() || null,
-      liveUrl: String(formData.get("liveUrl") ?? "").trim() || null,
-      repoUrl: String(formData.get("repoUrl") ?? "").trim() || null,
-      techStack,
-      highlights,
-      featured: formData.get("featured") === "on",
-      published: formData.get("published") === "on",
-      order: Number(formData.get("order") ?? 0) || 0,
-    },
+    data: parseProjectFormData(formData),
   });
 
   refreshPublicCache();

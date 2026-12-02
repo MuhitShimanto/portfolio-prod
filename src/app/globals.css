@@ -75,54 +75,23 @@ body {
 
 .animate-marquee {
   animation: marquee-scroll 28s linear infinite;
-  will-change: transform;
 }
 
-/* Borderless radial portrait dissolve matched to #0B0B0B (tight feather to 0% before box edge) */
-.portrait-dissolve {
-  -webkit-mask-image: radial-gradient(ellipse 68% 74% at 50% 48%,
-      #000000 34%,
-      rgba(0, 0, 0, 0.65) 58%,
-      transparent 82%);
-  mask-image: radial-gradient(ellipse 68% 74% at 50% 48%,
-      #000000 34%,
-      rgba(0, 0, 0, 0.65) 58%,
-      transparent 82%);
-}
-
-@keyframes orbit-spin {
-  from {
-    transform: rotate(0deg);
-  }
-
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-@keyframes orbit-spin-reverse {
-  from {
-    transform: rotate(0deg);
-  }
-
-  to {
-    transform: rotate(-360deg);
-  }
-}
-
-.animate-orbit {
-  animation: orbit-spin 36s linear infinite;
-  will-change: transform;
-}
-
-.animate-orbit-reverse {
-  animation: orbit-spin-reverse 36s linear infinite;
-  will-change: transform;
-}
-
-.orbit-container:hover .animate-orbit,
-.orbit-container:hover .animate-orbit-reverse {
+.marquee-paused .animate-marquee {
   animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-marquee {
+    animation: none;
+  }
+  .intro-curtain {
+    display: none !important;
+  }
+}
+
+html[data-skip-intro="1"] .intro-curtain {
+  display: none !important;
 }
 
 /* Custom subtle scrollbar */

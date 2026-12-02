@@ -91,7 +91,7 @@ export function MagneticCircleButton({
       />
       <span
         ref={textRef}
-        className={`relative z-10 flex items-center gap-2 font-mono text-xs font-semibold tracking-wider uppercase transition-all duration-300 ease-out will-change-transform ${hoverText}`}
+        className={`relative z-10 flex items-center gap-2 font-mono text-xs font-semibold tracking-wider uppercase transition-[transform,color] duration-300 ease-out ${hoverText}`}
       >
         {children}
       </span>

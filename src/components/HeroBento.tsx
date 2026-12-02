@@ -4,10 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { AnimatePresence, motion } from "motion/react";
-import { useIntro } from "@/components/IntroContext";
 import { OsmoButton } from "@/components/OsmoButton";
 import { PixelMessage } from "@/components/PixelIcons";
+import { TechLogo } from "@/components/TechLogos";
 import type { PortfolioPayload } from "@/lib/portfolio-data";
 
 gsap.registerPlugin(ScrollTrigger);
@@ -53,32 +52,26 @@ const PIXEL_STEP_BARS = [
 const HERO_FLOATING_ICONS = [
   {
     name: "JavaScript",
-    src: "https://img.icons8.com/color/96/javascript--v1.png",
     posClass: "top-[10%] -left-10 lg:-left-16 -rotate-6",
   },
   {
     name: "Java",
-    src: "https://img.icons8.com/color/96/java-coffee-cup-logo--v1.png",
     posClass: "top-[38%] -left-22 lg:-left-30 rotate-3",
   },
   {
     name: "Docker",
-    src: "https://img.icons8.com/color/96/docker.png",
     posClass: "top-[66%] -left-12 lg:-left-18 -rotate-3",
   },
   {
     name: "Next.js",
-    src: "https://img.icons8.com/color/96/nextjs.png",
     posClass: "top-[5%] -right-10 lg:-right-16 rotate-6",
   },
   {
     name: "Python",
-    src: "https://img.icons8.com/color/96/python--v1.png",
     posClass: "top-[48%] -right-22 lg:-right-30 -rotate-3",
   },
   {
     name: "PostgreSQL",
-    src: "https://img.icons8.com/color/96/postgreesql.png",
     posClass: "top-[70%] -right-12 lg:-right-18 rotate-3",
   },
 ] as const;
@@ -86,7 +79,7 @@ const HERO_FLOATING_ICONS = [
 export function HeroBento({ profile }: HeroBentoProps) {
   const heroRef = useRef<HTMLDivElement>(null);
   const portraitRef = useRef<HTMLDivElement>(null);
-  const { introReady } = useIntro();
+  const bobTweenRef = useRef<gsap.core.Tween | null>(null);
   const [heroOut, setHeroOut] = useState(false);
   const [contactInView, setContactInView] = useState(false);
 
@@ -120,6 +113,23 @@ export function HeroBento({ profile }: HeroBentoProps) {
     };
   }, []);
 
+  // Pause floating icon bob when hero is offscreen or tab is hidden
+  useEffect(() => {
+    const syncBobState = () => {
+      const tween = bobTweenRef.current;
+      if (!tween) return;
+      if (heroOut || document.hidden) {
+        tween.pause();
+      } else {
+        tween.resume();
+      }
+    };
+
+    syncBobState();
+    document.addEventListener("visibilitychange", syncBobState);
+    return () => document.removeEventListener("visibilitychange", syncBobState);
+  }, [heroOut]);
+
   useEffect(() => {
     if (!heroOut || contactInView) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -136,47 +146,39 @@ export function HeroBento({ profile }: HeroBentoProps) {
       }
     );
 
+    const onVisibility = () => {
+      if (document.hidden) tween.pause();
+      else tween.resume();
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+
     return () => {
+      document.removeEventListener("visibilitychange", onVisibility);
       tween.kill();
     };
   }, [heroOut, contactInView]);
 
   useEffect(() => {
-    if (!introReady || !heroRef.current) return;
-
-    const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (prefersReduced) {
-      gsap.set(".hero-word, .hero-fade", { opacity: 1, y: 0 });
-      return;
-    }
+    if (!heroRef.current) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
     const ctx = gsap.context(() => {
-      gsap.fromTo(
-        ".hero-word",
-        { y: 30, opacity: 0 },
-        {
-          y: 0,
-          opacity: 1,
-          duration: 0.75,
-          stagger: 0.055,
-          ease: "power3.out",
-          clearProps: "transform",
-        }
-      );
+      // Animate headline words via translateY inside overflow-hidden clip (stays opacity:1 for LCP)
+      gsap.from(".hero-word", {
+        yPercent: 105,
+        duration: 0.72,
+        stagger: 0.045,
+        ease: "power3.out",
+        clearProps: "transform",
+      });
 
-      gsap.fromTo(
-        ".hero-fade",
-        { y: 18, opacity: 0 },
-        {
-          y: 0,
-          opacity: 1,
-          duration: 0.7,
-          stagger: 0.09,
-          delay: 0.22,
-          ease: "power2.out",
-          clearProps: "transform",
-        }
-      );
+      gsap.from(".hero-rise", {
+        y: 14,
+        duration: 0.6,
+        stagger: 0.08,
+        ease: "power2.out",
+        clearProps: "transform",
+      });
 
       if (portraitRef.current) {
         gsap.to(portraitRef.current, {
@@ -191,18 +193,21 @@ export function HeroBento({ profile }: HeroBentoProps) {
         });
       }
 
-      gsap.to(".hero-float-bob", {
-        y: (i) => (i % 2 === 0 ? -12 : 12),
-        rotation: (i) => (i % 2 === 0 ? "+=5" : "-=5"),
-        duration: (i) => 1.7 + i * 0.2,
+      bobTweenRef.current = gsap.to(".hero-float-bob", {
+        y: (i) => (i % 2 === 0 ? -10 : 10),
+        rotation: (i) => (i % 2 === 0 ? "+=4" : "-=4"),
+        duration: (i) => 1.8 + i * 0.2,
         repeat: -1,
         yoyo: true,
         ease: "sine.inOut",
       });
     }, heroRef);
 
-    return () => ctx.revert();
-  }, [introReady]);
+    return () => {
+      bobTweenRef.current = null;
+      ctx.revert();
+    };
+  }, []);
 
   const handleIconRipple = (el: HTMLDivElement, force = false) => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -270,6 +275,7 @@ export function HeroBento({ profile }: HeroBentoProps) {
   };
 
   const words = profile.headline.split(" ");
+  const showDockedContact = heroOut && !contactInView;
 
   return (
     <section
@@ -281,37 +287,34 @@ export function HeroBento({ profile }: HeroBentoProps) {
 
       {/* Bottom-Right Floating Contact Icon (appears after scrolling past Hero, hides in Contact) */}
       <div className="fixed right-5 bottom-5 z-30 sm:right-8 sm:bottom-8">
-        <AnimatePresence>
-          {heroOut && !contactInView && (
-            <motion.a
-              key="docked-contact"
-              href="#contact"
-              aria-label="Send a message"
-              title="Send a message"
-              initial={{ y: 24, scale: 0.8, opacity: 0 }}
-              animate={{ y: 0, scale: 1, opacity: 1 }}
-              exit={{ y: 24, scale: 0.8, opacity: 0 }}
-              transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
-              className="group relative flex h-12 w-12 items-center justify-center rounded-full border border-[#455CE9]/50 bg-[#0B0B0B] text-[#F5F0E6] shadow-lg transition-all duration-300 hover:scale-110 hover:border-[#455CE9] hover:bg-[#455CE9]"
-            >
-              <span
-                aria-hidden="true"
-                className="msg-pulse-ring pointer-events-none absolute inset-0 rounded-full border border-[#455CE9]/75"
-              />
-              <span
-                aria-hidden="true"
-                className="msg-pulse-ring pointer-events-none absolute inset-0 rounded-full border border-[#455CE9]/45"
-              />
-              <PixelMessage className="relative z-10 h-5 w-5" />
-            </motion.a>
-          )}
-        </AnimatePresence>
+        <a
+          href="#contact"
+          aria-label="Send a message"
+          title="Send a message"
+          tabIndex={showDockedContact ? 0 : -1}
+          aria-hidden={!showDockedContact}
+          className={`group relative flex h-12 w-12 items-center justify-center rounded-full border border-[#455CE9]/50 bg-[#0B0B0B] text-[#F5F0E6] shadow-lg transition-[transform,opacity,background-color,border-color] duration-300 ease-out hover:scale-110 hover:border-[#455CE9] hover:bg-[#455CE9] ${
+            showDockedContact
+              ? "pointer-events-auto translate-y-0 scale-100 opacity-100"
+              : "pointer-events-none translate-y-6 scale-80 opacity-0"
+          }`}
+        >
+          <span
+            aria-hidden="true"
+            className="msg-pulse-ring pointer-events-none absolute inset-0 rounded-full border border-[#455CE9]/75"
+          />
+          <span
+            aria-hidden="true"
+            className="msg-pulse-ring pointer-events-none absolute inset-0 rounded-full border border-[#455CE9]/45"
+          />
+          <PixelMessage className="relative z-10 h-5 w-5" />
+        </a>
       </div>
 
-      {/* Centered, spacious portrait backdrop (strictly #0B0B0B behind it so edges never show) */}
+      {/* Centered, spacious portrait backdrop (baked radial dissolve to #010101 — no blend/mask cost) */}
       <div
         ref={portraitRef}
-        className="hero-fade pointer-events-none relative mx-auto flex w-full max-w-[400px] flex-col items-center opacity-0 sm:max-w-[440px] sm:flex-row sm:justify-center"
+        className="pointer-events-none relative mx-auto flex w-full max-w-[400px] flex-col items-center sm:max-w-[440px] sm:flex-row sm:justify-center"
       >
         {/* Symmetric Halo Arc Tech Stack Icons (draggable + water-ripple hover) */}
         {HERO_FLOATING_ICONS.map((item) => (
@@ -322,7 +325,7 @@ export function HeroBento({ profile }: HeroBentoProps) {
             onPointerDown={handleIconPointerDown}
             className={`hero-float-icon pointer-events-auto absolute z-20 hidden cursor-grab touch-none select-none active:cursor-grabbing md:block ${item.posClass}`}
           >
-            <div className="hero-float-bob relative flex h-12 w-12 items-center justify-center rounded-full border border-[#F5F0E6]/15 bg-[#141414]/90 p-2.5 shadow-[0_0_28px_rgba(245,240,230,0.1)] backdrop-blur-sm transition-all duration-300 hover:border-[#F5F0E6]/35 hover:shadow-[0_0_32px_rgba(245,240,230,0.18)] lg:h-14 lg:w-14">
+            <div className="hero-float-bob relative flex h-12 w-12 items-center justify-center rounded-full border border-[#F5F0E6]/15 bg-[#141414] p-2.5 text-[#F5F0E6] shadow-[0_0_24px_rgba(245,240,230,0.08)] transition-[border-color,box-shadow] duration-300 hover:border-[#F5F0E6]/35 hover:shadow-[0_0_28px_rgba(245,240,230,0.16)] lg:h-14 lg:w-14">
               <span
                 aria-hidden="true"
                 className="ripple-ring pointer-events-none absolute inset-0 rounded-full border border-[#455CE9]/75 opacity-0"
@@ -331,25 +334,21 @@ export function HeroBento({ profile }: HeroBentoProps) {
                 aria-hidden="true"
                 className="ripple-ring pointer-events-none absolute inset-0 rounded-full border border-[#F5F0E6]/40 opacity-0"
               />
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={item.src}
-                alt={item.name}
-                draggable={false}
-                className="pointer-events-none relative z-10 h-full w-full object-contain select-none"
-                loading="lazy"
+              <TechLogo
+                name={item.name}
+                className="pointer-events-none relative z-10 h-full w-full select-none"
               />
             </div>
           </div>
         ))}
 
         <div className="relative z-20 mt-8 mb-2 w-full px-4 text-right sm:absolute sm:top-1/4 sm:right-0 sm:mt-0 sm:mb-0 sm:w-auto sm:translate-x-3/4 sm:px-0">
-          <p
+          <h1
             style={{ fontFamily: "var(--font-hero)" }}
             className="text-4xl leading-[1.02] font-semibold tracking-tight whitespace-nowrap text-[#F5F0E6] sm:text-6xl lg:text-[68px]"
           >
-            Hi, I am <span className="italic text-[#455CE9]">Muhit</span>
-          </p>
+            Hi, I am <span className="italic text-[#455CE9]">{profile.name}</span>
+          </h1>
           <p className="mt-2 font-mono text-xs tracking-widest text-[#A3A098] uppercase sm:mt-3">
             {profile.roleTitle}
           </p>
@@ -357,10 +356,11 @@ export function HeroBento({ profile }: HeroBentoProps) {
         <Image
           src="/images/developer.webp"
           alt={`${profile.name} portrait`}
-          width={760}
-          height={950}
-          priority
-          className="portrait-dissolve h-auto w-full object-cover mix-blend-lighten select-none"
+          width={880}
+          height={1169}
+          sizes="(max-width: 640px) 400px, 440px"
+          preload
+          className="h-auto w-full object-cover select-none"
         />
       </div>
 
@@ -369,43 +369,41 @@ export function HeroBento({ profile }: HeroBentoProps) {
         <div className="flex flex-col justify-between gap-10 lg:flex-row lg:items-end">
           {/* Left: Minimalist Headline */}
           <div className="max-w-3xl">
-            <h1
+            <h2
               style={{ fontFamily: "var(--font-hero)" }}
               className="text-4xl leading-[1.02] font-semibold tracking-tight text-[#F5F0E6] sm:text-6xl lg:text-[68px]"
             >
               {words.map((word, idx) => (
                 <span
                   key={`${word}-${idx}`}
-                  className="hero-word mr-[0.24em] inline-block opacity-0"
+                  className="mr-[0.24em] inline-block overflow-hidden pb-[0.06em] align-bottom"
                 >
-                  {word}
+                  <span className="hero-word inline-block">{word}</span>
                 </span>
               ))}
-            </h1>
+            </h2>
           </div>
 
           {/* Right: Minimal CTAs */}
-          <div className="hero-fade flex flex-wrap items-center gap-3.5 opacity-0">
+          <div className="hero-rise flex flex-wrap items-center gap-3.5">
             <OsmoButton href="#projects" variant="outline" icon="down">
               Selected Work
             </OsmoButton>
 
-            <motion.div
-              animate={{
-                opacity: heroOut ? 0 : 1,
-                scale: heroOut ? 0.92 : 1,
-                y: heroOut ? 8 : 0,
-              }}
-              transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
-              className="inline-flex items-center"
+            <div
+              className={`inline-flex items-center transition-[transform,opacity] duration-300 ease-out ${
+                heroOut
+                  ? "translate-y-2 scale-92 opacity-0"
+                  : "translate-y-0 scale-100 opacity-100"
+              }`}
             >
-              <span className="flex h-[50px] w-[50px] shrink-0 items-center justify-center rounded-full border border-[#F5F0E6]/20 bg-[#121212]/90">
+              <span className="flex h-[50px] w-[50px] shrink-0 items-center justify-center rounded-full border border-[#F5F0E6]/20 bg-[#121212]">
                 <BangladeshFlag />
               </span>
-              <span className="flex h-[50px] items-center rounded-full border border-[#F5F0E6]/20 bg-[#121212]/90 px-5 text-sm font-semibold whitespace-nowrap text-[#F5F0E6]">
+              <span className="flex h-[50px] items-center rounded-full border border-[#F5F0E6]/20 bg-[#121212] px-5 text-sm font-semibold whitespace-nowrap text-[#F5F0E6]">
                 Bangladesh
               </span>
-            </motion.div>
+            </div>
           </div>
         </div>
       </div>
