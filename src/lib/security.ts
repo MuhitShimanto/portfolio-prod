@@ -13,6 +13,7 @@ export type SecurityEventType =
   | "AUTH_DENIED";
 
 export interface ClientMeta {
+  ip: string | null;
   ipHash: string;
   ipMasked: string;
   country: string | null;
@@ -60,11 +61,14 @@ export function detectDevice(ua: string | null): ClientMeta["device"] {
 }
 
 export function getClientMeta(request: Request): ClientMeta {
-  const forwarded = request.headers.get("x-forwarded-for");
-  const rawIp =
-    forwarded?.split(",")[0]?.trim() ||
-    request.headers.get("x-real-ip")?.trim() ||
-    "unknown";
+  const cfIp = request.headers.get("cf-connecting-ip")?.trim();
+  const realIp = request.headers.get("x-real-ip")?.trim();
+  const forwardedIp = request.headers
+    .get("x-forwarded-for")
+    ?.split(",")[0]
+    ?.trim();
+  const rawIp = cfIp || realIp || forwardedIp || "unknown";
+  const ip = rawIp && rawIp !== "unknown" ? rawIp.slice(0, 64) : null;
 
   const uaRaw = request.headers.get("user-agent")?.trim() ?? null;
   const userAgent = uaRaw ? uaRaw.slice(0, 240) : null;
@@ -74,6 +78,7 @@ export function getClientMeta(request: Request): ClientMeta {
     null;
 
   return {
+    ip,
     ipHash: hashValue(rawIp),
     ipMasked: maskIpAddress(rawIp),
     country,

@@ -152,15 +152,30 @@ model SecurityEvent {
 }
 
 model VisitorLog {
-  id        String   @id @default(cuid())
-  visitorId String
-  path      String
-  referrer  String?
-  country   String?
-  device    String
-  userAgent String?
-  createdAt DateTime @default(now())
+  id             String   @id @default(cuid())
+  visitorId      String
+  ipAddress      String?
+  ipHash         String?
+  path           String
+  referrer       String?
+  country        String?
+  region         String?
+  city           String?
+  latitude       Float?
+  longitude      Float?
+  timezone       String?
+  isp            String?
+  device         String
+  browser        String?
+  browserVersion String?
+  os             String?
+  userAgent      String?
+  createdAt      DateTime @default(now())
 
   @@index([createdAt])
   @@index([visitorId, createdAt])
+  @@index([ipAddress])
+  @@index([country])
+  @@index([device])
+  @@index([browser])
 }

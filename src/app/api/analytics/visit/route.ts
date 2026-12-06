@@ -1,6 +1,8 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
+import { lookupGeo } from "@/lib/geo";
 import { prisma } from "@/lib/prisma";
 import { getClientMeta, getVisitorId, isSameOriginRequest } from "@/lib/security";
+import { parseUserAgent } from "@/lib/user-agent";
 
 export async function POST(request: Request) {
   try {
@@ -31,16 +33,36 @@ export async function POST(request: Request) {
 
     const meta = getClientMeta(request);
     const visitorId = getVisitorId(meta);
+    const parsedUa = parseUserAgent(meta.userAgent);
+    const headers = new Headers(request.headers);
 
-    await prisma.visitorLog.create({
-      data: {
-        visitorId,
-        path,
-        referrer,
-        country: meta.country,
-        device: meta.device,
-        userAgent: meta.userAgent,
-      },
+    after(async () => {
+      try {
+        const geo = await lookupGeo(meta.ip, headers);
+        await prisma.visitorLog.create({
+          data: {
+            visitorId,
+            ipAddress: meta.ip,
+            ipHash: meta.ipHash,
+            path,
+            referrer,
+            country: geo.country ?? meta.country,
+            region: geo.region,
+            city: geo.city,
+            latitude: geo.latitude,
+            longitude: geo.longitude,
+            timezone: geo.timezone,
+            isp: geo.isp,
+            device: meta.device,
+            browser: parsedUa.browser,
+            browserVersion: parsedUa.browserVersion,
+            os: parsedUa.os,
+            userAgent: meta.userAgent,
+          },
+        });
+      } catch {
+        // Swallow analytics logging errors so they never affect public requests
+      }
     });
 
     return NextResponse.json({ ok: true });

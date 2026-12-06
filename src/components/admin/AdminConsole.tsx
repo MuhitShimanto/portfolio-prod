@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import type {
   AdminUser,
   ContactMessage,
@@ -11,7 +12,6 @@ import type {
   SecurityEvent,
   SiteProfile,
   Skill,
-  VisitorLog,
 } from "@prisma/client";
 import {
   addAdminUserAction,
@@ -28,7 +28,6 @@ import {
   deleteProjectAction,
   deleteSecurityEventAction,
   deleteSkillAction,
-  signOutAction,
   toggleAdminUserAction,
   toggleEducationGradeAction,
   toggleNavItemAction,
@@ -43,6 +42,7 @@ import {
   updateSectionTogglesAction,
   updateSkillAction,
 } from "@/app/admin/actions";
+import type { TabId } from "@/components/admin/admin-tabs";
 import {
   AdminConfirmModal,
   AdminToast,
@@ -51,20 +51,9 @@ import {
   type ToastState,
 } from "@/components/admin/AdminDialogs";
 import { OsmoButton } from "@/components/OsmoButton";
-import { PixelTerminal } from "@/components/PixelIcons";
-
-type TabId =
-  | "layout"
-  | "profile"
-  | "projects"
-  | "education"
-  | "experience"
-  | "stack"
-  | "messages"
-  | "access"
-  | "security";
 
 interface AdminConsoleProps {
+  tab: TabId;
   adminEmail: string;
   profile: SiteProfile;
   navItems: NavItem[];
@@ -75,7 +64,6 @@ interface AdminConsoleProps {
   messages: ContactMessage[];
   adminUsers: AdminUser[];
   securityEvents: SecurityEvent[];
-  visitorLogs: VisitorLog[];
 }
 
 const SECTION_TOGGLES = [
@@ -90,6 +78,7 @@ const SECTION_TOGGLES = [
 ] as const;
 
 export function AdminConsole({
+  tab,
   adminEmail,
   profile,
   navItems,
@@ -100,9 +89,7 @@ export function AdminConsole({
   messages,
   adminUsers,
   securityEvents,
-  visitorLogs,
 }: AdminConsoleProps) {
-  const [tab, setTab] = useState<TabId>("layout");
   const [pendingKey, setPendingKey] = useState<string | null>(null);
   const [editingNav, setEditingNav] = useState<NavItem | null>(null);
   const [editingProject, setEditingProject] = useState<Project | null>(null);
@@ -159,133 +146,13 @@ export function AdminConsole({
     }
   };
 
-  const unreadCount = messages.filter((m) => m.status === "UNREAD").length;
   const unresolvedHazards = securityEvents.filter((e) => !e.resolved).length;
-  const uniqueViewersCount = new Set(visitorLogs.map((v) => v.visitorId)).size;
-
-  const tabs: { id: TabId; label: string; count?: number; highlight?: boolean }[] = [
-    { id: "layout", label: "Layout & Nav" },
-    { id: "profile", label: "Profile & Hero" },
-    { id: "projects", label: "Projects", count: projects.length },
-    { id: "education", label: "Education", count: education.length },
-    { id: "experience", label: "Experience", count: experiences.length },
-    { id: "stack", label: "Tech Stack", count: skills.length },
-    {
-      id: "messages",
-      label: "Messages",
-      count: unreadCount > 0 ? unreadCount : messages.length,
-      highlight: unreadCount > 0,
-    },
-    {
-      id: "security",
-      label: "Security Audit",
-      count: unresolvedHazards > 0 ? unresolvedHazards : securityEvents.length,
-      highlight: unresolvedHazards > 0,
-    },
-    { id: "access", label: "Admin Access" },
-  ];
 
   return (
-    <div className="min-h-screen bg-[#F5F0E6] text-[#0B0B0B]">
-      {/* Dark Hero Header (matching public hero palette) */}
-      <header className="bg-pixel-grid border-b border-[#0B0B0B]/10 bg-[#0B0B0B] text-[#F5F0E6]">
-        <div className="mx-auto max-w-6xl px-4 pt-6 pb-7 sm:px-6">
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <span className="flex h-10 w-10 items-center justify-center rounded-2xl border border-[#F5F0E6]/15 bg-[#121212] text-[#455CE9]">
-                <PixelTerminal className="h-4 w-4" />
-              </span>
-              <div>
-                <div className="flex items-center gap-2.5">
-                  <h1 className="font-hero text-xl font-bold tracking-tight text-[#F5F0E6]">
-                    Portfolio Studio
-                  </h1>
-                  <span className="rounded-full border border-[#F5F0E6]/15 bg-[#171717] px-2.5 py-0.5 font-mono text-[10px] tracking-wider text-[#A3A098] uppercase">
-                    Admin
-                  </span>
-                </div>
-                <p className="font-mono text-[11px] text-[#A3A098]">
-                  Signed in as <span className="text-[#F5F0E6]">{adminEmail}</span>
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2.5">
-              <OsmoButton
-                href="/"
-                target="_blank"
-                rel="noopener noreferrer"
-                variant="outline"
-                size="sm"
-                icon="upRight"
-              >
-                View Live Site
-              </OsmoButton>
-
-              <button
-                type="button"
-                disabled={pendingKey === "signout"}
-                onClick={() =>
-                  setConfirmDialog({
-                    title: "Sign out of Admin Studio?",
-                    description:
-                      "You will need to authenticate again with Google or GitHub OAuth to manage your portfolio.",
-                    confirmLabel: "Sign Out",
-                    tone: "primary",
-                    onConfirm: async () => {
-                      await signOutAction();
-                    },
-                  })
-                }
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#F5F0E6]/15 bg-[#121212] px-4 py-1.5 font-mono text-xs text-[#A3A098] transition-colors hover:border-[#F5F0E6]/35 hover:text-[#F5F0E6] disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                {pendingKey === "signout" && <Spinner className="h-3 w-3" />}
-                <span>Sign Out</span>
-              </button>
-            </div>
-          </div>
-
-          {/* Pill Tab Switcher */}
-          <nav
-            aria-label="Admin sections"
-            className="mt-7 flex flex-wrap items-center gap-2"
-          >
-            {tabs.map((t) => {
-              const active = tab === t.id;
-              return (
-                <button
-                  key={t.id}
-                  type="button"
-                  onClick={() => setTab(t.id)}
-                  className={`inline-flex cursor-pointer items-center gap-2 rounded-full px-4 py-2 font-mono text-xs transition-all duration-200 ${
-                    active
-                      ? "bg-[#455CE9] font-semibold text-[#F5F0E6] shadow-sm"
-                      : "border border-[#F5F0E6]/12 bg-[#121212] text-[#A3A098] hover:border-[#F5F0E6]/30 hover:text-[#F5F0E6]"
-                  }`}
-                >
-                  <span>{t.label}</span>
-                  {typeof t.count === "number" && (
-                    <span
-                      className={`rounded-full px-1.5 py-0.2 text-[10px] ${
-                        active
-                          ? "bg-[#F5F0E6]/20 text-[#F5F0E6]"
-                          : t.highlight
-                            ? "bg-[#455CE9] text-[#F5F0E6]"
-                            : "bg-[#1D1D1D] text-[#A3A098]"
-                      }`}
-                    >
-                      {t.count}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </nav>
-        </div>
-      </header>
-
+    <div>
       {/* Warm Cream Workspace */}
-      <main className="bg-saas-grid-light mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
+      <main className="bg-saas-grid-light px-4 py-8 sm:px-6 sm:py-10">
+        <div className="mx-auto max-w-6xl">
         {/* LAYOUT & NAV TAB */}
         {tab === "layout" && (
           <div className="grid gap-6 lg:grid-cols-2">
@@ -1654,19 +1521,7 @@ export function AdminConsole({
         {tab === "security" && (
           <div className="space-y-6">
             {/* Summary KPI Cards */}
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              <div className="rounded-2xl border border-[#0B0B0B]/10 bg-[#FAF7F0] p-5 shadow-xs">
-                <p className="font-mono text-[11px] text-[#6E6B64] uppercase">Recent Page Views</p>
-                <p className="font-hero mt-2 text-3xl font-bold text-[#0B0B0B]">
-                  {visitorLogs.length}
-                </p>
-              </div>
-              <div className="rounded-2xl border border-[#0B0B0B]/10 bg-[#FAF7F0] p-5 shadow-xs">
-                <p className="font-mono text-[11px] text-[#6E6B64] uppercase">Unique Viewers</p>
-                <p className="font-hero mt-2 text-3xl font-bold text-[#455CE9]">
-                  {uniqueViewersCount}
-                </p>
-              </div>
+            <div className="grid gap-4 sm:grid-cols-2">
               <div className="rounded-2xl border border-[#0B0B0B]/10 bg-[#FAF7F0] p-5 shadow-xs">
                 <p className="font-mono text-[11px] text-[#6E6B64] uppercase">Security Events</p>
                 <p className="font-hero mt-2 text-3xl font-bold text-[#0B0B0B]">
@@ -1685,9 +1540,20 @@ export function AdminConsole({
               </div>
             </div>
 
-            <div className="grid gap-6 lg:grid-cols-12">
-              {/* Security Hazards Feed */}
-              <div className="rounded-3xl border border-[#0B0B0B]/10 bg-[#FAF7F0] p-6 shadow-xs lg:col-span-7">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#0B0B0B]/10 bg-[#FAF7F0] px-5 py-3.5 shadow-xs">
+              <span className="font-mono text-xs text-[#5A5750]">
+                Looking for IP addresses, devices, browsers, and visitor locations?
+              </span>
+              <Link
+                href="/admin/analytics"
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#455CE9] px-3.5 py-1.5 font-mono text-[11px] font-semibold text-[#F5F0E6] transition-colors hover:bg-[#354AD4]"
+              >
+                Visitor analytics moved →
+              </Link>
+            </div>
+
+            {/* Security Hazards Feed */}
+            <div className="rounded-3xl border border-[#0B0B0B]/10 bg-[#FAF7F0] p-6 shadow-xs">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <h2 className="font-mono text-xs font-semibold tracking-widest text-[#5A5750] uppercase">
                     Security Hazards &amp; Blocked Probes
@@ -1815,50 +1681,9 @@ export function AdminConsole({
                   )}
                 </div>
               </div>
-
-              {/* Recent Viewers Feed */}
-              <div className="rounded-3xl border border-[#0B0B0B]/10 bg-[#FAF7F0] p-6 shadow-xs lg:col-span-5">
-                <h2 className="font-mono text-xs font-semibold tracking-widest text-[#5A5750] uppercase">
-                  Recent Viewers
-                </h2>
-
-                <div className="mt-5 space-y-2.5">
-                  {visitorLogs.length === 0 ? (
-                    <div className="rounded-2xl border border-[#0B0B0B]/8 bg-[#FFFFFF] p-6 text-center font-mono text-xs text-[#6E6B64]">
-                      No viewer visits logged yet.
-                    </div>
-                  ) : (
-                    visitorLogs.map((v) => (
-                      <div
-                        key={v.id}
-                        className="rounded-2xl border border-[#0B0B0B]/8 bg-[#FFFFFF] px-4 py-3"
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="truncate font-mono text-xs font-semibold text-[#0B0B0B]">
-                            {v.path}
-                          </span>
-                          <span className="shrink-0 rounded-full border border-[#455CE9]/25 bg-[#455CE9]/10 px-2.5 py-0.5 font-mono text-[10px] font-medium text-[#455CE9]">
-                            {v.device}
-                          </span>
-                        </div>
-                        <div className="mt-1 flex flex-wrap items-center justify-between gap-2 font-mono text-[10px] text-[#6E6B64]">
-                          <span className="truncate">
-                            ID {v.visitorId.slice(0, 8)}
-                            {v.country ? ` · ${v.country}` : ""}
-                            {v.referrer ? ` · from ${v.referrer}` : ""}
-                          </span>
-                          <span className="shrink-0">
-                            {new Date(v.createdAt).toLocaleString()}
-                          </span>
-                        </div>
-                      </div>
-                    ))
-                  )}
-                </div>
-              </div>
-            </div>
           </div>
         )}
+        </div>
       </main>
 
       <AdminConfirmModal

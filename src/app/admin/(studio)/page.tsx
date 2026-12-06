@@ -2,9 +2,15 @@ import { Suspense } from "react";
 import { requireAdmin } from "@/lib/auth-guard";
 import { prisma } from "@/lib/prisma";
 import { AdminConsole } from "@/components/admin/AdminConsole";
+import { resolveAdminTab } from "@/components/admin/admin-tabs";
 
-async function AdminContent() {
-  const { admin } = await requireAdmin();
+async function AdminContent({
+  searchParams,
+}: {
+  searchParams: Promise<{ tab?: string }>;
+}) {
+  const [{ admin }, params] = await Promise.all([requireAdmin(), searchParams]);
+  const tab = resolveAdminTab(params.tab);
 
   const [
     profile,
@@ -16,7 +22,6 @@ async function AdminContent() {
     messages,
     adminUsers,
     securityEvents,
-    visitorLogs,
   ] = await Promise.all([
     prisma.siteProfile.findUnique({ where: { id: "default" } }),
     prisma.navItem.findMany({ orderBy: { order: "asc" } }),
@@ -27,14 +32,13 @@ async function AdminContent() {
     prisma.contactMessage.findMany({ orderBy: { createdAt: "desc" } }),
     prisma.adminUser.findMany({ orderBy: { createdAt: "asc" } }),
     prisma.securityEvent.findMany({ orderBy: { createdAt: "desc" }, take: 50 }),
-    prisma.visitorLog.findMany({ orderBy: { createdAt: "desc" }, take: 50 }),
   ]);
 
   if (!profile) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#0B0B0B] p-6 font-mono text-sm text-[#F5F0E6]">
+      <div className="flex min-h-[60vh] items-center justify-center p-6 font-mono text-sm text-[#0B0B0B]">
         Database is connected, but no SiteProfile record exists yet. Run{" "}
-        <code className="mx-1.5 border border-[#F5F0E6]/20 px-2 py-0.5">
+        <code className="mx-1.5 border border-[#0B0B0B]/20 bg-[#FAF7F0] px-2 py-0.5">
           pnpm prisma db seed
         </code>{" "}
         to initialize default portfolio data.
@@ -44,6 +48,7 @@ async function AdminContent() {
 
   return (
     <AdminConsole
+      tab={tab}
       adminEmail={admin.email}
       profile={profile}
       navItems={navItems}
@@ -54,21 +59,24 @@ async function AdminContent() {
       messages={messages}
       adminUsers={adminUsers}
       securityEvents={securityEvents}
-      visitorLogs={visitorLogs}
     />
   );
 }
 
-export default function AdminPage() {
+export default function AdminPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ tab?: string }>;
+}) {
   return (
     <Suspense
       fallback={
-        <div className="flex min-h-screen items-center justify-center bg-[#0B0B0B] font-mono text-xs text-[#A3A098]">
+        <div className="flex min-h-[60vh] items-center justify-center bg-[#F5F0E6] font-mono text-xs text-[#5A5750]">
           Loading Admin Console...
         </div>
       }
     >
-      <AdminContent />
+      <AdminContent searchParams={searchParams} />
     </Suspense>
   );
 }
