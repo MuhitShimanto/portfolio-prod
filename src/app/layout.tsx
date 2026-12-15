@@ -87,13 +87,11 @@ export const metadata: Metadata = {
       "max-snippet": -1,
     },
   },
-  ...(process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION
-    ? {
-        verification: {
-          google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION,
-        },
-      }
-    : {}),
+  verification: {
+    google:
+      process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION ||
+      "7JZXmVK5O51uzvev7dJKPs1vwMNEOfGYqpX4wixUEVA",
+  },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
