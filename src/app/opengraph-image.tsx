@@ -1,4 +1,5 @@
 import { ImageResponse } from "next/og";
+import { SITE_HOST } from "@/lib/site";
 
 export const alt =
   "Muhit Shimanto — Full-Stack Software Engineer";
@@ -125,7 +126,7 @@ export default function OpenGraphImage() {
             )}
           </div>
           <span style={{ fontSize: 20, color: "#455CE9", fontWeight: 600 }}>
-            muhit.dev
+            {SITE_HOST}
           </span>
         </div>
       </div>

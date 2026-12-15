@@ -5,9 +5,10 @@ import Image from "next/image";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { OsmoButton } from "@/components/OsmoButton";
-import { PixelMessage } from "@/components/PixelIcons";
+import { PixelArrowUp, PixelMessage } from "@/components/PixelIcons";
 import { TechLogo } from "@/components/TechLogos";
 import type { PortfolioPayload } from "@/lib/portfolio-data";
+import { SITE_NAME } from "@/lib/site";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -280,34 +281,54 @@ export function HeroBento({ profile }: HeroBentoProps) {
   return (
     <section
       ref={heroRef}
+      id="top"
       className="relative flex min-h-[100dvh] flex-col justify-between overflow-hidden bg-[#010101] pt-16 pb-20 text-[#F5F0E6] sm:pt-20 sm:pb-24"
     >
       {/* Wider pixel dot-matrix grid */}
       <div className="bg-pixel-grid pointer-events-none absolute inset-0 opacity-40" />
 
-      {/* Bottom-Right Floating Contact Icon (appears after scrolling past Hero, hides in Contact) */}
-      <div className="fixed right-5 bottom-5 z-30 sm:right-8 sm:bottom-8">
-        <a
-          href="#contact"
-          aria-label="Send a message"
-          title="Send a message"
-          tabIndex={showDockedContact ? 0 : -1}
-          aria-hidden={!showDockedContact}
-          className={`group relative flex h-12 w-12 items-center justify-center rounded-full border border-[#455CE9]/50 bg-[#0B0B0B] text-[#F5F0E6] shadow-lg transition-[transform,opacity,background-color,border-color] duration-300 ease-out hover:scale-110 hover:border-[#455CE9] hover:bg-[#455CE9] ${
+      {/* Bottom-Right Floating Action Dock (Message appears past Hero & hides in Contact; Top appears past Hero) */}
+      <div className="fixed right-5 bottom-5 z-30 flex flex-col items-center sm:right-8 sm:bottom-8">
+        <div
+          className={`transition-[max-height,margin,opacity,transform] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
             showDockedContact
+              ? "mb-3 max-h-12 translate-y-0 scale-100 opacity-100"
+              : "pointer-events-none mb-0 max-h-0 translate-y-3 scale-75 opacity-0"
+          }`}
+        >
+          <a
+            href="#contact"
+            aria-label="Send a message"
+            title="Send a message"
+            tabIndex={showDockedContact ? 0 : -1}
+            aria-hidden={!showDockedContact}
+            className="group relative flex h-12 w-12 items-center justify-center rounded-full border border-[#455CE9]/50 bg-[#0B0B0B] text-[#F5F0E6] shadow-lg transition-[transform,background-color,border-color] duration-300 ease-out hover:scale-110 hover:border-[#455CE9] hover:bg-[#455CE9]"
+          >
+            <span
+              aria-hidden="true"
+              className="msg-pulse-ring pointer-events-none absolute inset-0 rounded-full border border-[#455CE9]/75"
+            />
+            <span
+              aria-hidden="true"
+              className="msg-pulse-ring pointer-events-none absolute inset-0 rounded-full border border-[#455CE9]/45"
+            />
+            <PixelMessage className="relative z-10 h-5 w-5" />
+          </a>
+        </div>
+
+        <a
+          href="#top"
+          aria-label="Back to top"
+          title="Back to top"
+          tabIndex={heroOut ? 0 : -1}
+          aria-hidden={!heroOut}
+          className={`group flex h-12 w-12 items-center justify-center rounded-full border border-[#F5F0E6]/20 bg-[#0B0B0B] text-[#F5F0E6] shadow-lg transition-[transform,opacity,background-color,border-color] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] hover:scale-110 hover:border-[#455CE9] hover:bg-[#455CE9] ${
+            heroOut
               ? "pointer-events-auto translate-y-0 scale-100 opacity-100"
               : "pointer-events-none translate-y-6 scale-80 opacity-0"
           }`}
         >
-          <span
-            aria-hidden="true"
-            className="msg-pulse-ring pointer-events-none absolute inset-0 rounded-full border border-[#455CE9]/75"
-          />
-          <span
-            aria-hidden="true"
-            className="msg-pulse-ring pointer-events-none absolute inset-0 rounded-full border border-[#455CE9]/45"
-          />
-          <PixelMessage className="relative z-10 h-5 w-5" />
+          <PixelArrowUp className="h-4 w-4 transition-transform duration-300 ease-out group-hover:-translate-y-0.5" />
         </a>
       </div>
 
@@ -355,7 +376,7 @@ export function HeroBento({ profile }: HeroBentoProps) {
         </div>
         <Image
           src="/images/developer.webp"
-          alt={`${profile.name} portrait`}
+          alt={`${SITE_NAME} — ${profile.roleTitle} in Bangladesh`}
           width={880}
           height={1169}
           sizes="(max-width: 640px) 400px, 440px"

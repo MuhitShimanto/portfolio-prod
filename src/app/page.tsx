@@ -12,7 +12,10 @@ import { getPortfolioData } from "@/lib/portfolio-data";
 import {
   absoluteUrl,
   safeJsonLd,
+  SITE_ALTERNATE_NAMES,
+  SITE_DEFAULT_TITLE,
   SITE_DESCRIPTION,
+  SITE_LEGAL_NAME,
   SITE_NAME,
 } from "@/lib/site";
 
@@ -25,7 +28,25 @@ export default async function HomePage() {
     profile.githubUrl,
     profile.linkedinUrl,
     profile.twitterUrl,
-  ].filter((url): url is string => Boolean(url && url !== "#"));
+  ].filter((url): url is string => {
+    if (!url || url === "#") return false;
+    try {
+      return new URL(url).pathname.replace(/\/+$/, "").length > 0;
+    } catch {
+      return false;
+    }
+  });
+
+  const alumniOf = education
+    .filter((edu) => !edu.institution.includes("Edit in Admin"))
+    .map((edu) => ({
+      "@type": "EducationalOrganization",
+      name: edu.institution,
+    }));
+
+  const alternateNames = Array.from(
+    new Set([...SITE_ALTERNATE_NAMES, profile.name].filter(Boolean))
+  );
 
   const homeUrl = absoluteUrl("/");
   const jsonLd = [
@@ -34,7 +55,9 @@ export default async function HomePage() {
       "@type": "Person",
       "@id": `${homeUrl}#person`,
       name: SITE_NAME,
-      alternateName: profile.name,
+      givenName: "Md Muhitul Islam",
+      familyName: "Shimanto",
+      alternateName: alternateNames,
       jobTitle: profile.roleTitle,
       description: SITE_DESCRIPTION,
       url: homeUrl,
@@ -44,6 +67,7 @@ export default async function HomePage() {
         "@type": "PostalAddress",
         addressCountry: "BD",
       },
+      ...(alumniOf.length > 0 ? { alumniOf } : {}),
       sameAs,
       knowsAbout: skills.map((s) => s.name),
     },
@@ -52,12 +76,42 @@ export default async function HomePage() {
       "@type": "WebSite",
       "@id": `${homeUrl}#website`,
       name: `${SITE_NAME} — Portfolio`,
+      alternateName: [SITE_LEGAL_NAME, "Muhitul Islam Shimanto", SITE_NAME],
       url: homeUrl,
       description: SITE_DESCRIPTION,
       author: {
         "@id": `${homeUrl}#person`,
       },
     },
+    {
+      "@context": "https://schema.org",
+      "@type": "ProfilePage",
+      "@id": `${homeUrl}#profilepage`,
+      url: homeUrl,
+      name: SITE_DEFAULT_TITLE,
+      description: SITE_DESCRIPTION,
+      mainEntity: {
+        "@id": `${homeUrl}#person`,
+      },
+      isPartOf: {
+        "@id": `${homeUrl}#website`,
+      },
+    },
+    ...(profile.showProjects && projects.length > 0
+      ? [
+          {
+            "@context": "https://schema.org",
+            "@type": "ItemList",
+            name: `${SITE_NAME} — Featured Projects`,
+            itemListElement: projects.map((project, index) => ({
+              "@type": "ListItem",
+              position: index + 1,
+              name: project.title,
+              url: absoluteUrl(`/projects/${project.slug}`),
+            })),
+          },
+        ]
+      : []),
   ];
 
   return (
@@ -96,7 +150,11 @@ export default async function HomePage() {
         {profile.showContact && <ContactSection profile={profile} />}
       </main>
 
-      <Footer profile={profile} navItems={navItems} />
+      <Footer
+        profile={profile}
+        navItems={navItems}
+        projects={profile.showProjects ? projects : []}
+      />
     </div>
   );
 }

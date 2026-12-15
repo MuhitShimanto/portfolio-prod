@@ -3,8 +3,10 @@ import { Bricolage_Grotesque, Inter, JetBrains_Mono } from "next/font/google";
 import { SmoothScroll } from "@/components/SmoothScroll";
 import { VisitorTracker } from "@/components/VisitorTracker";
 import {
+  SITE_ALTERNATE_NAMES,
   SITE_DEFAULT_TITLE,
   SITE_DESCRIPTION,
+  SITE_LEGAL_NAME,
   SITE_NAME,
   SITE_URL,
 } from "@/lib/site";
@@ -42,12 +44,14 @@ export const metadata: Metadata = {
   },
   description: SITE_DESCRIPTION,
   applicationName: SITE_NAME,
-  authors: [{ name: SITE_NAME, url: SITE_URL }],
+  authors: [
+    { name: SITE_NAME, url: SITE_URL },
+    { name: SITE_LEGAL_NAME, url: SITE_URL },
+  ],
   creator: SITE_NAME,
   publisher: SITE_NAME,
   keywords: [
-    "Muhit Shimanto",
-    "Muhit",
+    ...SITE_ALTERNATE_NAMES,
     "Full-Stack Software Engineer",
     "Next.js Developer",
     "TypeScript Engineer",
@@ -83,6 +87,13 @@ export const metadata: Metadata = {
       "max-snippet": -1,
     },
   },
+  ...(process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION
+    ? {
+        verification: {
+          google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION,
+        },
+      }
+    : {}),
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

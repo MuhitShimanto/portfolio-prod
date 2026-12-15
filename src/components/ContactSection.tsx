@@ -25,7 +25,7 @@ export function ContactSection({
   return (
     <section
       id="contact"
-      className="bg-pixel-grid-light border-b border-[#0B0B0B]/12 bg-[#EFE9DC] py-24 text-[#0B0B0B] sm:py-28"
+      className="bg-pixel-grid-light bg-[#EFE9DC] py-24 text-[#0B0B0B] sm:py-28"
     >
       <ScrollReveal selector=".contact-reveal" stagger={0.06}>
         <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">

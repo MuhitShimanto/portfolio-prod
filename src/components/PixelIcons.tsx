@@ -80,6 +80,25 @@ export function PixelMessage(props: SVGProps<SVGSVGElement>) {
   );
 }
 
+export function PixelArrowUp(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg
+      viewBox="0 0 16 16"
+      fill="currentColor"
+      aria-hidden="true"
+      className="h-3.5 w-3.5"
+      {...props}
+    >
+      <rect x="7" y="4" width="2" height="10" />
+      <rect x="7" y="2" width="2" height="2" />
+      <rect x="5" y="4" width="2" height="2" />
+      <rect x="9" y="4" width="2" height="2" />
+      <rect x="3" y="6" width="2" height="2" />
+      <rect x="11" y="6" width="2" height="2" />
+    </svg>
+  );
+}
+
 export function PixelArrowDown(props: SVGProps<SVGSVGElement>) {
   return (
     <svg

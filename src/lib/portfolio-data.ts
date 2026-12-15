@@ -450,3 +450,86 @@ export async function getPublishedProjectSlugs(): Promise<{ slug: string }[]> {
   }
   return FALLBACK_PORTFOLIO.projects.map((p) => ({ slug: p.slug }));
 }
+
+export interface SitemapData {
+  homeLastModified: Date;
+  projects: {
+    slug: string;
+    updatedAt: Date;
+    images: string[];
+  }[];
+}
+
+const FALLBACK_LAST_MODIFIED = new Date("2026-04-01T00:00:00.000Z");
+
+function normalizeProjectImages(
+  images: string[],
+  imageUrl: string | null
+): string[] {
+  const candidates =
+    images.length > 0 ? images : imageUrl ? [imageUrl] : [];
+  return candidates.filter(
+    (img) => img.startsWith("/") || img.startsWith("http")
+  );
+}
+
+export async function getSitemapData(): Promise<SitemapData> {
+  "use cache";
+  cacheTag("portfolio-data");
+  cacheLife("max");
+
+  try {
+    const [profileRow, projectRows] = await withDbRetry(() =>
+      Promise.all([
+        prisma.siteProfile.findUnique({
+          where: { id: "default" },
+          select: { updatedAt: true },
+        }),
+        prisma.project.findMany({
+          where: { published: true },
+          orderBy: { order: "asc" },
+          select: {
+            slug: true,
+            updatedAt: true,
+            images: true,
+            imageUrl: true,
+          },
+        }),
+      ])
+    );
+
+    const projects =
+      projectRows.length > 0
+        ? projectRows.map((p) => ({
+            slug: p.slug,
+            updatedAt: p.updatedAt,
+            images: normalizeProjectImages(p.images, p.imageUrl),
+          }))
+        : FALLBACK_PORTFOLIO.projects.map((p) => ({
+            slug: p.slug,
+            updatedAt: FALLBACK_LAST_MODIFIED,
+            images: normalizeProjectImages(p.images, p.imageUrl),
+          }));
+
+    const timestamps = [
+      ...(profileRow?.updatedAt ? [profileRow.updatedAt.getTime()] : []),
+      ...projects.map((p) => p.updatedAt.getTime()),
+    ];
+
+    const homeLastModified =
+      timestamps.length > 0
+        ? new Date(Math.max(...timestamps))
+        : FALLBACK_LAST_MODIFIED;
+
+    return { homeLastModified, projects };
+  } catch {
+    return {
+      homeLastModified: FALLBACK_LAST_MODIFIED,
+      projects: FALLBACK_PORTFOLIO.projects.map((p) => ({
+        slug: p.slug,
+        updatedAt: FALLBACK_LAST_MODIFIED,
+        images: normalizeProjectImages(p.images, p.imageUrl),
+      })),
+    };
+  }
+}

@@ -12,10 +12,16 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import {
+  getPortfolioData,
   getProjectBySlug,
   getPublishedProjectSlugs,
 } from "@/lib/portfolio-data";
-import { absoluteUrl, safeJsonLd, SITE_NAME } from "@/lib/site";
+import {
+  absoluteUrl,
+  safeJsonLd,
+  SITE_ALTERNATE_NAMES,
+  SITE_NAME,
+} from "@/lib/site";
 
 export async function generateStaticParams() {
   return getPublishedProjectSlugs();
@@ -59,7 +65,9 @@ export async function generateMetadata({
             images: [
               {
                 url: primaryImage,
-                alt: `${project.title} preview`,
+                width: 1200,
+                height: 630,
+                alt: `${project.title} — ${project.category} web application by ${SITE_NAME}`,
               },
             ],
           }
@@ -92,11 +100,16 @@ export default async function ProjectDetailPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const project = await getProjectBySlug(slug);
+  const [project, { projects: allProjects }] = await Promise.all([
+    getProjectBySlug(slug),
+    getPortfolioData(),
+  ]);
 
   if (!project) {
     notFound();
   }
+
+  const otherProjects = allProjects.filter((p) => p.slug !== project.slug);
 
   const galleryImages =
     project.images.length > 0
@@ -107,6 +120,18 @@ export default async function ProjectDetailPage({
 
   const projectUrl = absoluteUrl(`/projects/${project.slug}`);
   const primaryImage = galleryImages[0] ? absoluteUrl(galleryImages[0]) : undefined;
+
+  const toIsoString = (value: unknown): string | undefined => {
+    if (value instanceof Date) return value.toISOString();
+    if (typeof value === "string" && !Number.isNaN(Date.parse(value))) {
+      return new Date(value).toISOString();
+    }
+    return undefined;
+  };
+  const datePublished =
+    "createdAt" in project ? toIsoString(project.createdAt) : undefined;
+  const dateModified =
+    "updatedAt" in project ? toIsoString(project.updatedAt) : undefined;
 
   const jsonLd = [
     {
@@ -120,10 +145,14 @@ export default async function ProjectDetailPage({
       operatingSystem: "Web",
       ...(primaryImage ? { image: primaryImage } : {}),
       ...(project.repoUrl ? { codeRepository: project.repoUrl } : {}),
+      ...(datePublished ? { datePublished } : {}),
+      ...(dateModified ? { dateModified } : {}),
       programmingLanguage: project.techStack,
       author: {
         "@type": "Person",
+        "@id": `${absoluteUrl("/")}#person`,
         name: SITE_NAME,
+        alternateName: [...SITE_ALTERNATE_NAMES],
         url: absoluteUrl("/"),
       },
     },
@@ -331,6 +360,40 @@ export default async function ProjectDetailPage({
               ))}
             </div>
           </section>
+
+          {/* More Projects */}
+          {otherProjects.length > 0 && (
+            <section className="border-t border-[#F5F0E6]/10 pt-10">
+              <h2
+                style={{ fontFamily: "var(--font-hero)" }}
+                className="text-2xl font-bold tracking-[-0.025em] text-[#F5F0E6] sm:text-3xl"
+              >
+                More Projects<span className="text-[#455CE9]">.</span>
+              </h2>
+              <div className="mt-5 grid gap-4 sm:grid-cols-2">
+                {otherProjects.map((other) => (
+                  <Link
+                    key={other.id}
+                    href={`/projects/${other.slug}`}
+                    className="group block rounded-2xl border border-[#F5F0E6]/10 bg-[#121212] p-5 transition-colors hover:border-[#F5F0E6]/25"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono text-[11px] tracking-widest text-[#A3A098] uppercase">
+                        {other.category}
+                      </span>
+                      <PixelArrowUpRight className="h-3.5 w-3.5 text-[#A3A098] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#F5F0E6]" />
+                    </div>
+                    <h3 className="mt-2 text-lg font-semibold text-[#F5F0E6]">
+                      {other.title}
+                    </h3>
+                    <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-[#A3A098]">
+                      {other.tagline}
+                    </p>
+                  </Link>
+                ))}
+              </div>
+            </section>
+          )}
         </div>
       </div>
     </div>
